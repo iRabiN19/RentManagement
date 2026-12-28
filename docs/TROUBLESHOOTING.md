@@ -27,3 +27,9 @@ Exact errors met while setting up or running the project, with their fixes.
 - Gradle wrapper download can time out on a slow/unstable connection (java.net.ConnectException). Retry on a stable connection; the partial file in `~/.gradle/wrapper/dists` will resume.
 - Flutter 3.50.4 requires Android SDK 36. If the Flet-installed SDK is older, install `platforms;android-36` and `build-tools;36.0.0` via sdkmanager with JAVA_HOME set to the JDK 21 install.
 - Visual Studio / Chrome warnings from `flutter doctor` are not required for an Android APK build.
+
+## Phase 7 build result (retry, 2026-12-28)
+
+- Build succeeded after pre-downloading Gradle 9.5.0-all.zip via curl (Java wrapper timed out on direct download).
+- APK: apps/mobile/build/apk/rent-mobile.apk (139 MB).
+- Remaining flutter doctor warnings (Visual Studio, Chrome) are not required for Android APK builds.
