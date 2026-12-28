@@ -29,3 +29,5 @@ To check this machine, run `python scripts/check_env.py` from the repository roo
 Run the tests: `python -m pytest -q` from the repository root.
 
 Current phase: 0 (setup); see `docs/PHASE_PROGRESS.md`.
+
+<!-- Phase 3 branch practice: my-practice -->
