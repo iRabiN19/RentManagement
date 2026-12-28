@@ -7,28 +7,51 @@ from decimal import Decimal
 
 # Exercise 1 - three tenants in a list of dictionaries
 # Store name, unit and rent. Print each as "Name (Unit): Rs rent".
-# TODO: create the list and loop over it to print each tenant.
-print("Exercise 1: TODO - print three tenants")
+tenants = [
+    {"name": "Sita", "unit": "Flat 2B", "rent": Decimal("9000")},
+    {"name": "Hari", "unit": "Shop 1", "rent": Decimal("12000")},
+    {"name": "Gita", "unit": "Flat 1A", "rent": Decimal("8000")},
+]
+for tenant in tenants:
+    print(f"{tenant['name']} ({tenant['unit']}): Rs {tenant['rent']:,}")
 
 # Exercise 2 - status words for a bill of 10550 and paid of 10000
 # Print paid, partly paid, unpaid and reading pending using if/elif/else.
-# TODO: write the cases and the if/elif/else chain.
-print("Exercise 2: TODO - print the four status words")
+bill = Decimal("10550")
+cases = [(True, Decimal("0")), (False, bill),
+         (False, Decimal("10000")), (False, Decimal("0"))]
+for reading_pending, paid in cases:
+    balance = bill - paid
+    if reading_pending:
+        status = "reading pending"
+    elif balance == 0:
+        status = "paid"
+    elif balance < bill:
+        status = "partly paid"
+    else:
+        status = "unpaid"
+    print(status)
 
 # Exercise 3 - electricity with Decimal
 # Compute (1250 - 1200) * Decimal("15") and print "Electricity: Rs 750".
-# TODO: compute with Decimal and print the line.
-electricity = None
-if electricity is None:
-    print("Exercise 3: TODO - compute electricity with Decimal")
+units = 1250 - 1200
+electricity = Decimal(units) * Decimal("15")
+print(f"Electricity: Rs {electricity:,}")
 
 # Exercise 4 - numbered months
 # Print "1. Kartik" ... "3. Poush" for this list.
 months = ["Kartik", "Mangsir", "Poush"]
-# TODO: replace this print with a numbered loop over months.
-print("Exercise 4: TODO - loop over the months")
+for index, month in enumerate(months, start=1):
+    print(f"{index}. {month}")
 
 # Exercise 5 - right-aligned bill table for one tenant
 # Labels left, amounts right in 10 characters.
-# TODO: print the table for rent 9000, electricity 750, water 500, waste 300.
-print("Exercise 5: TODO - print the bill table")
+bill_lines = [
+    ("rent", Decimal("9000")),
+    ("electricity", Decimal("750")),
+    ("water", Decimal("500")),
+    ("waste", Decimal("300")),
+    ("total", Decimal("10550")),
+]
+for label, amount in bill_lines:
+    print(f"{label:<12}{amount:>10}")
