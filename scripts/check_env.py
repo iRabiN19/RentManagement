@@ -38,6 +38,29 @@ def tool_version(name: str) -> tuple[bool, str]:
     return True, f"{first_line_containing(output)}  ({path})"
 
 
+def mysql_service() -> tuple[bool, str]:
+    """On Windows, check that a MySQL service exists and is RUNNING."""
+    if sys.platform != "win32":
+        return True, "service check skipped (not Windows)"
+    try:
+        result = subprocess.run(
+            ["sc.exe", "query", "type=", "service", "state=", "all"],
+            capture_output=True, text=True, timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, f"could not query services: {exc}"
+    name = ""
+    for line in result.stdout.splitlines():
+        stripped = line.strip()
+        if stripped.upper().startswith("SERVICE_NAME:"):
+            name = stripped.split(":", 1)[1].strip()
+        elif stripped.upper().startswith("STATE") and "mysql" in name.lower():
+            if "RUNNING" in stripped.upper():
+                return True, f"{name} RUNNING"
+            return False, f"{name} NOT RUNNING"
+    return False, "no MySQL service found"
+
+
 def main() -> int:
     print("RentApp environment check")
     print("-------------------------")
@@ -52,6 +75,10 @@ def main() -> int:
         found, description = tool_version(tool)
         print(f"{tool}: {description}")
         all_good = all_good and found
+
+    svc_ok, svc_desc = mysql_service()
+    print(f"MySQL service: {svc_desc} ({'OK' if svc_ok else 'NOT RUNNING'})")
+    all_good = all_good and svc_ok
 
     root = Path.cwd()
     has_venv = (root / ".venv").is_dir()
