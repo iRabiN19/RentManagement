@@ -379,7 +379,7 @@ There is nothing to stop or restart in this phase; each command ends by itself.
 **Negative**
 - [ ] `python -c "from rentcore.money import format_money; print(format_money(0.1))"` raises `RuleViolation: float_money_not_allowed`.
 - [ ] In a Python one-liner, `check_allocation(Decimal("5000.01"), Decimal("5000"))` raises `RuleViolation: allocation_exceeds_balance: ...`.
-- [ ] `python -c "from rentcore.rules import month_status; print(month_status(10550, 0, 10001, False))"` raises `RuleViolation: negative_balance: ...`.
+- [ ] `python -c "from rentcore.rules import month_status; print(month_status(10550, 0, 10551, False))"` raises `RuleViolation: negative_balance: ...`.
 - [ ] `git check-ignore -v .env` names a rule; `git log --all --oneline -- .env` prints nothing.
 
 **Regression**
