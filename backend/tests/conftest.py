@@ -6,10 +6,11 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import inspect, text
 from sqlalchemy.engine import make_url
 
 from app.config import settings
+from app.db.session import make_engine
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 TABLES_IN_DELETE_ORDER = [
@@ -49,7 +50,7 @@ def alembic_config(test_url: str) -> Config:
 
 @pytest.fixture(scope="session")
 def test_engine(test_url: str):
-    engine = create_engine(test_url, pool_pre_ping=True)
+    engine = make_engine(test_url)
     yield engine
     engine.dispose()
 

@@ -32,12 +32,9 @@ def read_env() -> dict[str, str]:
 
 def find_client(name: str, bin_dir: str) -> str | None:
     if bin_dir:
-        candidate = Path(bin_dir) / f"{name}.exe"
-        if candidate.is_file():
-            return str(candidate)
-        candidate = Path(bin_dir) / name
-        if candidate.is_file():
-            return str(candidate)
+        for candidate in (Path(bin_dir) / f"{name}.exe", Path(bin_dir) / name):
+            if candidate.is_file():
+                return str(candidate)
     return shutil.which(name)
 
 

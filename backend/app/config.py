@@ -43,8 +43,5 @@ class Settings(BaseSettings):
             raise ValueError("Test database name must end with _test")
         return self._url_for(name)
 
-    def __repr__(self) -> str:
-        return f"Settings(db_host={self.db_host!r}, db_name={self.db_name!r})"
-
 
 settings = Settings()
