@@ -10,44 +10,45 @@ from decimal import Decimal
 # Exercise 1 - format_money
 # Print whole rupees without decimals and others with two decimals.
 def format_money(amount: Decimal) -> str:
-    # TODO: return "Rs 10,550" for whole amounts and "Rs 10,550.50" otherwise.
-    return "TODO: exercise 1"
+    if amount == amount.to_integral_value():
+        return f"Rs {int(amount):,}"
+    return f"Rs {amount:,.2f}"
 
 
 # Exercise 2 - month_balance
 # Return billed - discounts - paid, all Decimal.
 def month_balance(billed: Decimal, discounts: Decimal, paid: Decimal) -> Decimal:
-    # TODO: subtract discounts and payments from the bill.
-    return Decimal("0")
+    return billed - discounts - paid
 
 
-# Exercise 3 - check_allocation
-# Raise ValueError("amount must be positive") for amount <= 0 and
-# ValueError("amount exceeds balance") for amount > balance.
-# Return None otherwise.
+# Exercise 3 - check_allocation; raises ValueError for bad amounts
 def check_allocation(amount: Decimal, balance: Decimal) -> None:
-    # TODO: add the two checks and raise the right error.
+    if amount <= 0:
+        raise ValueError("amount must be positive")
+    if amount > balance:
+        raise ValueError("amount exceeds balance")
     return None
 
 
-# Exercise 4 - Payment dataclass
-# Fields: amount: Decimal, note: str = "". Add method is_blank_note() -> bool.
+# Exercise 4 - Payment dataclass: amount, optional note, is_blank_note()
 @dataclass
 class Payment:
     amount: Decimal
     note: str = ""
 
     def is_blank_note(self) -> bool:
-        # TODO: return True when the note is empty or only spaces.
-        return False
+        return self.note.strip() == ""
 
 
 # Exercise 5 - catch the error from exercise 3
-# Call check_allocation(Decimal("6000"), Decimal("5000")) inside try/except
-# and print the error message instead of crashing.
 if __name__ == "__main__":
-    print("Exercise 1: TODO - format_money")
-    print("Exercise 2: TODO - month_balance")
-    print("Exercise 3: TODO - check_allocation")
-    print("Exercise 4: TODO - Payment.is_blank_note")
-    print("Exercise 5: TODO - catch the allocation error")
+    print(format_money(Decimal("10550")))
+    print(format_money(Decimal("10550.5")))
+    print(month_balance(Decimal("10550"), Decimal("500"), Decimal("10000")))
+    print(check_allocation(Decimal("3000"), Decimal("5000")))
+    print(Payment(Decimal("5000")).is_blank_note())
+    print(Payment(Decimal("5000"), "cash").is_blank_note())
+    try:
+        check_allocation(Decimal("6000"), Decimal("5000"))
+    except ValueError as error:
+        print("Cannot allocate payment:", error)
