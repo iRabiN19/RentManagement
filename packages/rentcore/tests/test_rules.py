@@ -14,16 +14,15 @@ from rentcore.rules import (
 )
 
 
-def test_electricity_basic():
-    assert electricity_amount(1200, 1250, 15) == Decimal("750.00")
+@pytest.mark.parametrize(
+    "rate,expected", [(15, Decimal("750.00")), (16, Decimal("800.00"))]
+)
+def test_electricity_amount(rate, expected):
+    assert electricity_amount(1200, 1250, rate) == expected
 
 
 def test_electricity_keyword_use():
     assert electricity_amount(previous=1200, new=1250, rate=15) == Decimal("750.00")
-
-
-def test_electricity_rate_16():
-    assert electricity_amount(1200, 1250, 16) == Decimal("800.00")
 
 
 def test_electricity_zero_units():
@@ -63,38 +62,25 @@ def test_month_balance_negative_result_returned():
     assert result == Decimal("-450.00")
 
 
-def test_month_status_paid():
-    assert month_status(10550, 0, 10550, False) == "paid"
-
-
-def test_month_status_partly_paid():
-    assert month_status(10550, 0, 10000, False) == "partly_paid"
-
-
-def test_month_status_unpaid():
-    assert month_status(10550, 0, 0, False) == "unpaid"
-
-
-def test_month_status_overdue():
-    assert month_status(10550, 0, 5000, True) == "overdue"
-
-
-def test_month_status_overdue_wins_over_partly_paid():
-    assert month_status(10550, 0, 10000, True) == "overdue"
+@pytest.mark.parametrize(
+    "billed,discounts,paid,is_overdue,expected",
+    [
+        (10550, 0, 10550, False, "paid"),
+        (10550, 0, 10000, False, "partly_paid"),
+        (10550, 0, 0, False, "unpaid"),
+        (10550, 0, 5000, True, "overdue"),
+        (10550, 0, 10000, True, "overdue"),
+        (10550, 550, 10000, True, "paid"),
+    ],
+)
+def test_month_status(billed, discounts, paid, is_overdue, expected):
+    assert month_status(billed, discounts, paid, is_overdue) == expected
 
 
 def test_month_status_negative_balance_raises():
     with pytest.raises(RuleViolation) as caught:
         month_status(10550, 0, 10551, False)
     assert caught.value.code == "negative_balance"
-
-
-def test_month_status_exact_balance_with_discount_is_paid():
-    assert month_status(10550, 550, 10000, True) == "paid"
-
-
-def test_check_allocation_equal_balance_ok():
-    assert check_allocation(Decimal("5000"), Decimal("5000")) is None
 
 
 def test_check_allocation_one_paisa_over_raises():
@@ -111,10 +97,17 @@ def test_check_allocation_not_positive_raises(amount):
     assert caught.value.code == "allocation_not_positive"
 
 
-def test_check_allocation_accepts_int_str_decimal():
-    assert check_allocation(3000, 5000) is None
-    assert check_allocation("3000", "5000") is None
-    assert check_allocation(Decimal("3000"), Decimal("5000")) is None
+@pytest.mark.parametrize(
+    "amount,balance",
+    [
+        (3000, 5000),
+        ("3000", "5000"),
+        (Decimal("3000"), Decimal("5000")),
+        (Decimal("5000"), Decimal("5000")),
+    ],
+)
+def test_check_allocation_accepts_int_str_decimal(amount, balance):
+    assert check_allocation(amount, balance) is None
 
 
 def test_check_allocation_float_refused():
