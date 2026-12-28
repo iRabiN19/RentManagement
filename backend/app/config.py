@@ -37,13 +37,8 @@ class Settings(BaseSettings):
         return self._url_for(self.db_name)
 
     def test_database_url(self) -> str:
-        """Return a URL for the test database (rentdb_dev -> rentdb_test)."""
-        if self.db_name.endswith("_test"):
-            name = self.db_name
-        elif self.db_name.endswith("_dev"):
-            name = self.db_name[:-4] + "_test"
-        else:
-            name = self.db_name + "_test"
+        """Return a URL for the test database (DB_NAME + '_test' unless it already ends with _test)."""
+        name = self.db_name if self.db_name.endswith("_test") else f"{self.db_name}_test"
         if not name.endswith("_test"):
             raise ValueError("Test database name must end with _test")
         return self._url_for(name)
