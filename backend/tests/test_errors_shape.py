@@ -1,11 +1,7 @@
 """Tests for the single error body shape, the loopback gate and 500 safety."""
 
-from types import SimpleNamespace
-
 from fastapi.testclient import TestClient
 
-from app.api.deps import loopback_guard
-from app.api.errors import ApiError
 from app.main import create_app
 from conftest import auth_headers
 
@@ -54,15 +50,19 @@ def test_422_shape(client, owner):
     }
 
 
-def test_loopback_guard_rejects_non_local_caller():
-    request = SimpleNamespace(client=SimpleNamespace(host="192.168.1.50"))
-    try:
-        loopback_guard(request)
-    except ApiError as error:
-        assert error.status_code == 401
-        assert error.code == "DEVICE_TOKEN_REQUIRED"
-    else:
-        raise AssertionError("loopback_guard did not reject a non-local caller")
+def test_non_local_caller_is_rejected_on_every_route(app, owner):
+    # Router dependency runs before route code, so even /health and /setup/owner
+    # answer with the loopback gate error for a non-local caller.
+    with TestClient(app, client=("192.168.1.50", 50000)) as remote:
+        health = remote.get("/api/v1/health")
+        setup = remote.post(
+            "/api/v1/setup/owner",
+            json={"username": "ram", "display_name": "Ram", "password": PASSWORD},
+        )
+        me = remote.get("/api/v1/auth/me", headers=auth_headers(owner["token"]))
+    for response in (health, setup, me):
+        assert response.status_code == 401
+        assert_error_shape(response, "DEVICE_TOKEN_REQUIRED")
 
 
 def test_unexpected_error_hides_details(client):

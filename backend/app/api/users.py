@@ -55,8 +55,6 @@ def create_user(
     db: Session = Depends(get_db),
 ) -> dict:
     ensure_strong_password(body.password)
-    if db.scalar(select(User).where(User.username == body.username)) is not None:
-        raise ApiError(409, "USERNAME_TAKEN", "Username is already taken")
     user = User(
         username=body.username,
         display_name=body.display_name,

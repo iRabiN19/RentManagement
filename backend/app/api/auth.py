@@ -10,7 +10,6 @@ from sqlalchemy.orm import Session
 from app.api.deps import (
     AuthContext,
     current_auth,
-    current_user,
     ensure_strong_password,
     get_db,
     is_loopback,
@@ -38,19 +37,6 @@ _default_throttle = LoginThrottle()
 
 def get_throttle() -> LoginThrottle:
     return _default_throttle
-
-
-def _login_response(user: User, token: str, expires_at: datetime) -> dict:
-    return {
-        "token": token,
-        "expires_at": expires_at.isoformat(),
-        "user": {
-            "id": user.id,
-            "username": user.username,
-            "display_name": user.display_name,
-            "is_active": user.is_active,
-        },
-    }
 
 
 @router.get("/health")
@@ -128,7 +114,16 @@ def login(
         )
     )
     db.commit()
-    return _login_response(user, token, expires_at)
+    return {
+        "token": token,
+        "expires_at": expires_at.isoformat(),
+        "user": {
+            "id": user.id,
+            "username": user.username,
+            "display_name": user.display_name,
+            "is_active": user.is_active,
+        },
+    }
 
 
 @router.post("/auth/logout", status_code=204)

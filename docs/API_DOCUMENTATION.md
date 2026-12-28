@@ -21,8 +21,10 @@ Interactive docs: <http://127.0.0.1:8000/docs> (Swagger UI) and
 Every route checks the caller address. Only loopback callers (`127.0.0.1`, `::1`,
 or the TestClient host `testclient`) are accepted. Any other caller without a
 device token gets `401 DEVICE_TOKEN_REQUIRED`. Device tokens come in a later
-phase. `POST /api/v1/setup/owner` is stricter: it also refuses non-local callers
-with `403 SETUP_LOCAL_ONLY`.
+phase. This check runs before the route code, so a non-local call to
+`/health` or `/setup/owner` also gets `401 DEVICE_TOKEN_REQUIRED`.
+`POST /api/v1/setup/owner` has a second local-only check inside the route
+(`403 SETUP_LOCAL_ONLY`); the router check above runs first.
 
 ## Error body
 
@@ -38,7 +40,7 @@ Every error, including 404, 422 and 500, has this shape:
 | `NOT_AUTHENTICATED` | 401 | No Bearer token, unknown token, or revoked session. |
 | `SESSION_EXPIRED` | 401 | The session is older than 30 days. |
 | `INVALID_CREDENTIALS` | 401 | Wrong username or wrong password (same response for both). |
-| `SETUP_LOCAL_ONLY` | 403 | `/setup/owner` called from a non-local address. |
+| `SETUP_LOCAL_ONLY` | 403 | Inner guard of `/setup/owner` for a non-local address (the router gate normally answers first with `DEVICE_TOKEN_REQUIRED`). |
 | `SETUP_ALREADY_DONE` | 403 | A user already exists; `/setup/owner` can run only once. |
 | `USER_DISABLED` | 403 | Password is correct but the user is disabled. |
 | `USER_NOT_FOUND` | 404 | No user with that id. |
