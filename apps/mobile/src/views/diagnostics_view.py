@@ -48,7 +48,7 @@ def build_diagnostics_view(page, state, show) -> ft.Control:
         items = [
             run_app_info("0.1.0", data_dir),
             run_sqlite_check(data_dir),
-            run_secure_storage_check(),
+            run_secure_storage_check(data_dir),
             run_rentcore_check(),
             run_scanner_probe(),
         ]

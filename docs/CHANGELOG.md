@@ -18,3 +18,8 @@ Newest first. One line per phase and per fix.
 - Added local_db.py SQLite schema module and tests.
 - Added device checks: SQLite, secure storage (unavailable in Flet 1.2.2), Nepali font sample, rentcore money formatting, QR scanner trial (unavailable, fallback recorded).
 - min_sdk_version = 29 (Android 10).
+
+## Phase 7 follow-up - token storage fallback
+- Replaced the failing SecureStorage diagnostic with an app-private file fallback.
+- Added storage helpers write_token/read_token/delete_token with documented risk.
+- Diagnostics card now reports "Token storage (fallback)" with OS-keystore risk note.

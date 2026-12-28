@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime, timezone
 
 from src import local_db
-from src.storage import db_path
+from src.storage import db_path, delete_token, read_token, write_token
 
 
 def run_app_info(app_version: str, data_dir: str) -> dict:
@@ -40,13 +40,29 @@ def run_sqlite_check(data_dir: str) -> dict:
         return {"name": "SQLite", "ok": False, "detail": f"{type(exc).__name__}: {exc}"}
 
 
-def run_secure_storage_check() -> dict:
-    # Flet 1.2.2 has no built-in secure storage service. Record the result.
-    return {
-        "name": "Secure storage",
-        "ok": False,
-        "detail": "No secure storage service available in Flet 1.2.2; fallback pending (Agent 1).",
-    }
+def run_secure_storage_check(data_dir: str) -> dict:
+    # Fallback: Flet 1.2.2 has no built-in secure storage, so the device token
+    # is kept in an app-private file. RISK: not protected by the OS keystore.
+    try:
+        marker = "diag_secret"
+        write_token(data_dir, marker)
+        value = read_token(data_dir)
+        delete_token(data_dir)
+        ok = value == marker and read_token(data_dir) is None
+        return {
+            "name": "Token storage (fallback)",
+            "ok": ok,
+            "detail": (
+                f"app-private file OK · RISK: not protected by OS keystore "
+                f"(fallback for missing SecureStorage)"
+            ),
+        }
+    except Exception as exc:
+        return {
+            "name": "Token storage (fallback)",
+            "ok": False,
+            "detail": f"{type(exc).__name__}: {exc}",
+        }
 
 
 def run_rentcore_check() -> dict:
