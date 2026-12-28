@@ -12,3 +12,9 @@ Newest first. One line per phase and per fix.
 - Phase 1 — Python fundamentals lessons under lessons/phase1/.
 - Phase 0 fix — environment check now reports when the MySQL service is not running.
 - Phase 0 — project skeleton, environment check script, documentation set.
+
+## Phase 7 - Android app foundation
+- Added apps/mobile Flet 1.2 project with welcome and diagnostics screens.
+- Added local_db.py SQLite schema module and tests.
+- Added device checks: SQLite, secure storage (unavailable in Flet 1.2.2), Nepali font sample, rentcore money formatting, QR scanner trial (unavailable, fallback recorded).
+- min_sdk_version = 29 (Android 10).

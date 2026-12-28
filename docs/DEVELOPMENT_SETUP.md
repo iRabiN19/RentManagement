@@ -188,3 +188,16 @@ The project uses three environments:
 | Production (prod) | `rentdb` | Real tenants and real money. Never used for experiments. |
 
 Database names and other settings live in `.env`. Secrets live only in `.env`, which is git-ignored and must never be committed. Never put a password in a documented file inside the project.
+
+## Android build and install (Phase 7)
+
+Prerequisites: phones with Android 10+ (API 29+), USB cable, ~10 GB free disk, internet for first build. JDK 21 is required (Flet installs Temurin 21 if needed).
+
+1. Check env: `python scripts/check_env.py`; `python -m pytest -q` (all pass).
+2. `flet --version` should print 1.2.x.
+3. Stage shared code: `python scripts/prepare_mobile.py`.
+4. Build: `cd apps/mobile && flet build apk`. First run downloads Flutter, JDK 21, Android SDK (~15-30 min). Output: `build/apk/app-release.apk`.
+5. Install: copy APK to phone and tap, or `adb install -r build/apk/app-release.apk`.
+6. Open app -> "Run device checks"; record the six cards.
+
+min SDK is 29 (Android 10). Lower only for an older real phone (decision D-23).

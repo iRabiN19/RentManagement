@@ -1,0 +1,19 @@
+[project]
+name = "rent-mobile"
+version = "0.1.0"
+description = "Rent Management mobile app (Android)"
+requires-python = ">=3.13"
+dependencies = [
+    "flet",
+]
+
+[tool.flet]
+org = "np.rentapp"
+product = "Rent"
+company = "RentApp"
+
+[tool.flet.app]
+path = "."
+
+[tool.flet.android]
+min_sdk_version = 29

@@ -21,3 +21,9 @@ Exact errors met while setting up or running the project, with their fixes.
 | Window shows `Cannot reach the server. Start the backend, then press Retry.` | The API is not running, or it is on another address or port. | Start the API in terminal 1 (`cd backend`, then `python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000`), then press Retry. In development also set `RENTAPP_EXTERNAL_BACKEND=1`. | 6 |
 | `RuntimeError: Cannot start the backend inside the app. In development, run the backend separately and set RENTAPP_EXTERNAL_BACKEND=1.` | The desktop app tried to start its own backend thread but could not import the backend package (for example, it was moved or started without `RENTAPP_EXTERNAL_BACKEND=1`). | In development start the backend in its own terminal and run the desktop with `$env:RENTAPP_EXTERNAL_BACKEND="1"`. The in-process start is only for the packaged app (Phase 17). | 6 |
 | `pydantic_core._pydantic_core.ValidationError` when importing `app.main` | A required setting is missing from `backend/.env`, or the command was run from the repository root instead of `backend/`. | Run Uvicorn from `backend/` and check that `backend/.env` has `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`. | 5 |
+
+## Phase 7 build notes
+
+- Gradle wrapper download can time out on a slow/unstable connection (java.net.ConnectException). Retry on a stable connection; the partial file in `~/.gradle/wrapper/dists` will resume.
+- Flutter 3.50.4 requires Android SDK 36. If the Flet-installed SDK is older, install `platforms;android-36` and `build-tools;36.0.0` via sdkmanager with JAVA_HOME set to the JDK 21 install.
+- Visual Studio / Chrome warnings from `flutter doctor` are not required for an Android APK build.
