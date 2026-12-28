@@ -42,10 +42,12 @@ def get_throttle() -> LoginThrottle:
 @router.get("/health")
 def health(db: Session = Depends(get_db)) -> dict:
     revision = db.scalar(text("SELECT version_num FROM alembic_version"))
+    setup_required = db.scalar(select(func.count()).select_from(User)) == 0
     return {
         "status": "ok",
         "api_version": API_VERSION,
         "schema_version": revision,
+        "setup_required": setup_required,
         "time": datetime.now(timezone.utc).isoformat(),
     }
 

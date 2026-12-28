@@ -48,6 +48,8 @@ Every error, including 404, 422 and 500, has this shape:
 | `WRONG_PASSWORD` | 400 | `old_password` is wrong on change-password. |
 | `CANNOT_DISABLE_SELF` | 400 | You tried to disable your own account. |
 | `USERNAME_TAKEN` | 409 | Username already exists. |
+| `UNKNOWN_SETTING` | 400 | `PUT /settings` has a key that is not in the whitelist; `params.key` names it. |
+| `INVALID_SETTING_VALUE` | 400 | A settings value has the wrong type or range; `params` has `key` and `reason`. |
 | `RULE_VIOLATION` code | 409 | A `rentcore` rule failed; the code and params come from the rule. |
 | `VALIDATION_ERROR` | 422 | Bad request body; `params.fields` lists the field names. |
 | `RATE_LIMITED` | 429 | 5 failed logins in 60 s; `params.retry_after_seconds` says when to retry. |
@@ -71,7 +73,7 @@ Every error, including 404, 422 and 500, has this shape:
 
 | Method | Path | Auth | Body | Success |
 |---|---|---|---|---|
-| GET | `/api/v1/health` | No | — | 200 `{status, api_version, schema_version, time}` |
+| GET | `/api/v1/health` | No | — | 200 `{status, api_version, schema_version, setup_required, time}` |
 | POST | `/api/v1/setup/owner` | No (local only) | `{username, display_name, password}` | 201 `{user}` |
 | POST | `/api/v1/auth/login` | No | `{username, password}` | 200 `{token, expires_at, user}` |
 | POST | `/api/v1/auth/logout` | Bearer | — | 204 |
@@ -81,6 +83,8 @@ Every error, including 404, 422 and 500, has this shape:
 | POST | `/api/v1/users` | Bearer | `{username, display_name, password}` | 201 `{user}` |
 | PATCH | `/api/v1/users/{user_id}` | Bearer | `{display_name?, is_active?}` | 200 `{user}` |
 | POST | `/api/v1/users/{user_id}/reset-password` | Bearer | `{new_password}` | 204 |
+| GET | `/api/v1/settings` | Bearer | — | 200 `{settings: {...}}` |
+| PUT | `/api/v1/settings` | Bearer | any subset of the settings keys | 200 `{settings: {...}}` |
 
 Public user fields: `id`, `username`, `display_name`, `is_active`, `created_at`.
 Hashes are never returned.
@@ -89,7 +93,8 @@ Notes:
 
 - `username` must match `^[a-z0-9_]{3,30}$`. Login lowercases the username.
 - `GET /api/v1/health` returns `schema_version` from `alembic_version` (currently
-  `0001_master_data`).
+  `0001_master_data`) and `setup_required`, which is `true` while the `users`
+  table is empty. The desktop app uses it to choose the setup or login screen.
 - `POST /api/v1/setup/owner` works only when the `users` table is empty.
 - `POST /api/v1/auth/logout` revokes only the current session.
 - `POST /api/v1/auth/change-password` revokes all other sessions of the user and
@@ -99,6 +104,32 @@ Notes:
   that user. You cannot disable yourself.
 - `POST /api/v1/users/{user_id}/reset-password` revokes all sessions of that user.
 - `GET /api/v1/users` lists users in username order (oldest to newest, A to Z).
+
+## Settings
+
+`GET /api/v1/settings` returns all keys, stored values over defaults.
+`PUT /api/v1/settings` accepts a JSON object with any subset of known keys. An
+empty object `{}` changes nothing. Unknown keys return `400 UNKNOWN_SETTING`.
+Bad types or ranges return `400 INVALID_SETTING_VALUE`. The whole body is
+checked before anything is saved. Values are stored as JSON text in
+`app_settings` with `updated_at` and `updated_by` (the current user id). The
+response always returns the full settings object. A corrupt stored value falls
+back to its default and logs a warning.
+
+| Key | Default | Rule |
+|---|---|---|
+| `default_due_day_bs` | `5` | whole number 1 to 30 |
+| `remind_days` | `7` | whole number 0 to 60 |
+| `electricity_rate_per_unit` | `"15"` | numeric string, greater than 0 and at most 1000 |
+| `landlord_name` | `""` | text up to 120 characters |
+| `landlord_address` | `""` | text up to 300 characters |
+| `landlord_phone` | `""` | text up to 30 characters |
+| `backup_folder` | `""` | text up to 300 characters |
+| `backup_hour` | `2` | whole number 0 to 23 |
+| `allow_lan` | `false` | true or false |
+
+Example body: `{"default_due_day_bs": 6, "electricity_rate_per_unit": "16.5"}`.
+No secrets belong in settings.
 
 ## Try it with Swagger UI
 

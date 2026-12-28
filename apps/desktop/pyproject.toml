@@ -1,0 +1,11 @@
+[project]
+name = "rent-desktop"
+version = "0.1.0"
+description = "Windows desktop app for the Rent Management Application"
+requires-python = ">=3.13"
+dependencies = ["flet"]
+
+[tool.flet]
+org = "np.rentapp"
+product = "Rent Management"
+company = "RentApp"

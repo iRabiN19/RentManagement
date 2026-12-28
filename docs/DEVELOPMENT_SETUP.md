@@ -145,6 +145,38 @@ error codes and the Swagger walkthrough are in `docs/API_DOCUMENTATION.md`.
 
 Pinned versions added in Phase 5: fastapi 0.168.5, uvicorn 0.39.0, httpx 0.29.0.
 
+## 5d. Desktop app (Flet) in development
+
+Two terminals stay open, both with `.venv` active. Terminal 1 runs the API;
+terminal 2 runs the desktop app and talks to that API.
+
+Terminal 1, from `backend/`:
+
+```powershell
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Terminal 2, from `apps/desktop/` (PowerShell):
+
+```powershell
+$env:RENTAPP_EXTERNAL_BACKEND="1"
+flet run
+```
+
+The environment variable tells the desktop app not to start its own backend
+thread. It lasts only for that terminal window; set it again in a new window.
+`python main.py` works with the same variable. Start order: backend first, then
+desktop. If the backend is not running, the window shows a Retry screen; start
+the backend and press Retry. The first `flet run` downloads the Flet desktop
+client once. Close the window or press `Ctrl+C` in terminal 2 to stop the
+desktop app; press `Ctrl+C` in terminal 1 to stop the API.
+
+Settings are stored in the `app_settings` table and served by
+`GET/PUT /api/v1/settings`; the desktop Settings screen edits them. Endpoints and
+error codes are in `docs/API_DOCUMENTATION.md`.
+
+Pinned version added in Phase 6: flet 1.2.2 (used by the desktop and mobile apps).
+
 ## 6. Environments and secrets
 
 The project uses three environments:

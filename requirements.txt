@@ -9,3 +9,5 @@ pydantic-settings==2.16.4
 fastapi==0.168.5
 uvicorn==0.39.0
 httpx==0.29.0
+# Desktop app (Flet 1.2)
+flet==1.2.2
