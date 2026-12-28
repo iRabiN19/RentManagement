@@ -62,6 +62,7 @@ Recorded on 28 December 2026:
 
 | Tool | Found |
 |---|---|
+| VS Code | 1.151.1 (user install) with Python extension ms-python.python 2026.14.0 |
 | Python (system) | 3.14.7 |
 | Python (project, `py -3.13`) | 3.13.17 |
 | Git | git version 2.56.0.windows.2 |
