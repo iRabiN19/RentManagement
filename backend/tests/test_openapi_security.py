@@ -1,9 +1,5 @@
 """Tests that the OpenAPI document keeps the bearer security scheme."""
 
-from fastapi.testclient import TestClient
-
-from app.main import create_app
-
 
 def test_openapi_declares_http_bearer_scheme(client):
     response = client.get("/openapi.json")
