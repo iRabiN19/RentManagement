@@ -33,7 +33,7 @@ FIELD_LABELS = {
 }
 
 
-def build_settings_view(page: ft.Page, state: AppState, show) -> ft.Control:
+def build_settings_view(page: ft.Page, state: AppState) -> ft.Control:
     body = ft.Column([ft.Text(label("common.loading"))], spacing=20)
     root = ft.Column(
         [

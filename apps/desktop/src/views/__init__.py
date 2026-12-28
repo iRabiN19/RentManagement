@@ -6,7 +6,6 @@ from src.api_client import ApiClient, ApiError, ApiUnreachable
 from src.labels import label
 from src.state import AppState
 from src.views.login_view import build_login_view
-from src.views.settings_view import build_settings_view
 from src.views.setup_view import build_setup_view
 from src.views.shell_view import build_shell_view
 
@@ -76,13 +75,3 @@ def start_app(page: ft.Page, state: AppState) -> None:
 
     page.run_thread(check)
 
-
-__all__ = [
-    "build_login_view",
-    "build_settings_view",
-    "build_setup_view",
-    "build_shell_view",
-    "show",
-    "show_unreachable",
-    "start_app",
-]

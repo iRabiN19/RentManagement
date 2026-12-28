@@ -79,7 +79,6 @@ EN: dict[str, str] = {
     "settings.about.api_version": "API version",
     "settings.about.schema_version": "Schema revision",
     "settings.about.api_status": "API status",
-    "settings.about.logged_in_user": "Logged in user",
     "settings.about.username": "Username",
     "settings.about.display_name": "Display name",
     # errors by API code
@@ -106,19 +105,23 @@ EN: dict[str, str] = {
 }
 
 
-def label(key: str, **params: object) -> str:
+def _format(key: str, params: dict | None) -> str:
     text = EN.get(key, key)
-    return text.format(**params) if params else text
+    if not params:
+        return text
+    try:
+        return text.format(**params)
+    except (KeyError, IndexError):
+        return text
+
+
+def label(key: str, **params: object) -> str:
+    return _format(key, params or None)
 
 
 def error_message(code: str, params: dict | None = None) -> str:
     """Return the message for an API error code, filled with its params."""
     key = f"error.{code}"
     if key not in EN:
-        return label("error.UNKNOWN", code=code)
-    values = params or {}
-    text = EN[key]
-    try:
-        return text.format(**values) if values else text
-    except (KeyError, IndexError):
-        return text
+        key, params = "error.UNKNOWN", {"code": code}
+    return _format(key, params)

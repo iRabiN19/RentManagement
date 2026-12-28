@@ -24,7 +24,7 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
 
     def page_control(index: int) -> ft.Control:
         if NAV_ITEMS[index][0] == "settings":
-            return build_settings_view(page, state, show)
+            return build_settings_view(page, state)
         return build_placeholder_view(NAV_ITEMS[index][0])
 
     def on_nav_change(e) -> None:
