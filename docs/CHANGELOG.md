@@ -4,6 +4,7 @@ Newest first. One line per phase and per fix.
 
 ## Unreleased
 
+- Phase 4 — database, SQLAlchemy models, first Alembic migration (0001_master_data), seed/backup/restore scripts and schema tests.
 - Phase 3 — rentcore shared package (money, errors, rules) with pytest tests, editable install and pinned pytest.
 - Phase 2 — functions, modules, classes and errors lessons under lessons/phase2/.
 - Phase 1 — Python fundamentals lessons under lessons/phase1/.

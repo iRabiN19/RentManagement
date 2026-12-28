@@ -1,2 +1,3 @@
 [tool.pytest.ini_options]
-testpaths = ["packages/rentcore/tests"]
+testpaths = ["packages/rentcore/tests", "backend/tests"]
+pythonpath = ["backend"]

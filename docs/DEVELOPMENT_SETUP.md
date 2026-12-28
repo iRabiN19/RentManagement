@@ -88,6 +88,39 @@ python -m pytest -q
 
 Installed versions: pytest 9.2.0; rentcore 0.1.0 (editable install from `./packages/rentcore`).
 
+## 5b. Database (MySQL) and migrations
+
+Log in to MySQL as root (`mysql -u root -p`) and create the dev and test databases and the app user (replace the password with your own; the same password goes into `backend/.env`):
+
+```sql
+CREATE DATABASE rentdb_dev CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE rentdb_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'rentapp'@'localhost' IDENTIFIED BY '<rentapp password>';
+GRANT ALL PRIVILEGES ON rentdb_dev.* TO 'rentapp'@'localhost';
+GRANT ALL PRIVILEGES ON rentdb_test.* TO 'rentapp'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+Connection settings live in `backend/.env` (git-ignored). Copy the values from `.env.example` or the phase file: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME=rentdb_dev`, `API_HOST`, `API_PORT`, `MYSQL_BIN_DIR`. Never commit this file or paste it into a chat.
+
+Commands from the repository root with `.venv` active:
+
+```powershell
+cd backend
+python -m alembic upgrade head    # apply migrations to rentdb_dev
+python -m alembic current         # show current revision
+python -m alembic history         # list revisions
+python -m alembic downgrade base  # undo all migrations (dev only)
+cd ..
+python scripts/seed_dev.py        # insert fake demo data (idempotent; rentdb_dev only)
+python scripts/backup_dev.py      # backup to backups/dev/rentdb_dev_YYYYMMDD_HHMMSS.sql
+python scripts/restore_dev.py backups\dev\<file>.sql
+```
+
+Backup and restore only work on database names ending in `_dev` or `_test`; `backups/` is git-ignored. Tests use `rentdb_test` and refuse any other database name.
+
+Pinned versions added in Phase 4: sqlalchemy 2.1.10, alembic 1.20.1, pymysql 1.2.4, cryptography 51.0.1, pydantic-settings 2.16.4.
+
 ## 6. Environments and secrets
 
 The project uses three environments:
