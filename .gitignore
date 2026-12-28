@@ -1,0 +1,27 @@
+# Virtual environment (rebuild with pip install -r requirements.txt)
+.venv/
+
+# Python byte-code caches
+__pycache__/
+*.pyc
+
+# Secrets (never commit)
+.env
+
+# Logs
+*.log
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+
+# Packaged build output
+build/
+dist/
+*.egg-info/
+
+# Personal editor settings
+.vscode/settings.json
+
+# Backups (default backup folder if ever placed inside the repo)
+backups/
