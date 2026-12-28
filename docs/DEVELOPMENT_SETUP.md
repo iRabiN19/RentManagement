@@ -72,6 +72,22 @@ Recorded on 28 December 2026:
 
 Update this table after installing the missing tools and running the check again.
 
+## 5a. Shared package and tests
+
+Install the pinned packages and the shared `rentcore` package in editable mode (edits to `packages/rentcore` take effect at once):
+
+```powershell
+pip install -r requirements.txt
+```
+
+Run all tests from the repository root with `.venv` active:
+
+```powershell
+python -m pytest -q
+```
+
+Installed versions: pytest 9.2.0; rentcore 0.1.0 (editable install from `./packages/rentcore`).
+
 ## 6. Environments and secrets
 
 The project uses three environments:

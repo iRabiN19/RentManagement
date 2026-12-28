@@ -26,4 +26,6 @@ To start developing see `docs/DEVELOPMENT_SETUP.md`.
 
 To check this machine, run `python scripts/check_env.py` from the repository root.
 
+Run the tests: `python -m pytest -q` from the repository root.
+
 Current phase: 0 (setup); see `docs/PHASE_PROGRESS.md`.

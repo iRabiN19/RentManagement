@@ -1,2 +1,3 @@
-# Project Python dependencies.
-# No packages yet (Phase 0). Pin exact versions with == as phases add them.
+# Project Python dependencies. Pin exact versions with ==.
+-e ./packages/rentcore
+pytest==9.2.0
