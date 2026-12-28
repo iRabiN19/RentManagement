@@ -117,9 +117,33 @@ python scripts/backup_dev.py      # backup to backups/dev/rentdb_dev_YYYYMMDD_HH
 python scripts/restore_dev.py backups\dev\<file>.sql
 ```
 
-Backup and restore only work on database names ending in `_dev` or `_test`; `backups/` is git-ignored. Tests use `rentdb_test` and refuse any other database name.
+Backup and restore only work on database names ending in `_dev` or `_test`; `backups/` is git-ignored. Tests use `DB_NAME + "_test"` (for `rentdb_dev` that is `rentdb_dev_test`) and refuse any database name that does not end in `_test`.
 
 Pinned versions added in Phase 4: sqlalchemy 2.1.10, alembic 1.20.1, pymysql 1.2.4, cryptography 51.0.1, pydantic-settings 2.16.4.
+
+## 5c. API server (Uvicorn)
+
+Start the API from the repository root with `.venv` active:
+
+```powershell
+cd backend
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Keep the terminal open. Open <http://127.0.0.1:8000/docs> in a browser.
+Press `Ctrl+C` in the terminal to stop the server.
+
+Quick check from a second terminal:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
+```
+
+Expect `status: ok` and `schema_version: 0001_master_data`. Take a backup with
+`python scripts/backup_dev.py` before first-run setup or data changes. Endpoints,
+error codes and the Swagger walkthrough are in `docs/API_DOCUMENTATION.md`.
+
+Pinned versions added in Phase 5: fastapi 0.168.5, uvicorn 0.39.0, httpx 0.29.0.
 
 ## 6. Environments and secrets
 

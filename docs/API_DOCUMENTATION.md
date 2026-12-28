@@ -1,0 +1,134 @@
+# API Documentation
+
+The FastAPI backend is served by Uvicorn on `http://127.0.0.1:8000` in development.
+All routes are under `/api/v1` and use JSON only.
+
+## Start and stop (development)
+
+From the repository root with `.venv` active:
+
+```powershell
+cd backend
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Keep the terminal open while you use the API. Press `Ctrl+C` to stop it.
+Interactive docs: <http://127.0.0.1:8000/docs> (Swagger UI) and
+<http://127.0.0.1:8000/openapi.json>.
+
+## Local-only rule
+
+Every route checks the caller address. Only loopback callers (`127.0.0.1`, `::1`,
+or the TestClient host `testclient`) are accepted. Any other caller without a
+device token gets `401 DEVICE_TOKEN_REQUIRED`. Device tokens come in a later
+phase. `POST /api/v1/setup/owner` is stricter: it also refuses non-local callers
+with `403 SETUP_LOCAL_ONLY`.
+
+## Error body
+
+Every error, including 404, 422 and 500, has this shape:
+
+```json
+{"error": {"code": "CAPS_CODE", "params": {}, "message": "English fallback"}}
+```
+
+| Code | HTTP | When |
+|---|---|---|
+| `DEVICE_TOKEN_REQUIRED` | 401 | Caller is not local and has no device token. |
+| `NOT_AUTHENTICATED` | 401 | No Bearer token, unknown token, or revoked session. |
+| `SESSION_EXPIRED` | 401 | The session is older than 30 days. |
+| `INVALID_CREDENTIALS` | 401 | Wrong username or wrong password (same response for both). |
+| `SETUP_LOCAL_ONLY` | 403 | `/setup/owner` called from a non-local address. |
+| `SETUP_ALREADY_DONE` | 403 | A user already exists; `/setup/owner` can run only once. |
+| `USER_DISABLED` | 403 | Password is correct but the user is disabled. |
+| `USER_NOT_FOUND` | 404 | No user with that id. |
+| `WEAK_PASSWORD` | 400 | Password shorter than 8 characters. |
+| `WRONG_PASSWORD` | 400 | `old_password` is wrong on change-password. |
+| `CANNOT_DISABLE_SELF` | 400 | You tried to disable your own account. |
+| `USERNAME_TAKEN` | 409 | Username already exists. |
+| `RULE_VIOLATION` code | 409 | A `rentcore` rule failed; the code and params come from the rule. |
+| `VALIDATION_ERROR` | 422 | Bad request body; `params.fields` lists the field names. |
+| `RATE_LIMITED` | 429 | 5 failed logins in 60 s; `params.retry_after_seconds` says when to retry. |
+| `INTERNAL_ERROR` | 500 | Unexpected server error; details are not sent to the client. |
+| `HTTP_ERROR` | 404/405 | Unknown path or method. |
+
+## Security rules
+
+- Passwords: minimum 8 characters. Stored as
+  `scrypt$16384$8$1$<salt_hex 16 bytes>$<hash_hex 32 bytes>`.
+- Sessions: token is `secrets.token_urlsafe(32)`, sent to the client once in the
+  login response. The database stores only its sha256 hex hash in
+  `user_sessions.token_hash`. Sessions last 30 days.
+- Send the token on each protected call: `Authorization: Bearer <token>`.
+- Throttle: 5 failed logins in 60 seconds per (lowercased username, caller
+  address). The 6th attempt gets `429 RATE_LIMITED`. A successful login clears
+  the counter.
+- Never put a token, password or hash in logs or documentation.
+
+## Endpoints
+
+| Method | Path | Auth | Body | Success |
+|---|---|---|---|---|
+| GET | `/api/v1/health` | No | — | 200 `{status, api_version, schema_version, time}` |
+| POST | `/api/v1/setup/owner` | No (local only) | `{username, display_name, password}` | 201 `{user}` |
+| POST | `/api/v1/auth/login` | No | `{username, password}` | 200 `{token, expires_at, user}` |
+| POST | `/api/v1/auth/logout` | Bearer | — | 204 |
+| GET | `/api/v1/auth/me` | Bearer | — | 200 `{user, expires_at}` |
+| POST | `/api/v1/auth/change-password` | Bearer | `{old_password, new_password}` | 204 |
+| GET | `/api/v1/users` | Bearer | — | 200 `{items: [user], total}` |
+| POST | `/api/v1/users` | Bearer | `{username, display_name, password}` | 201 `{user}` |
+| PATCH | `/api/v1/users/{user_id}` | Bearer | `{display_name?, is_active?}` | 200 `{user}` |
+| POST | `/api/v1/users/{user_id}/reset-password` | Bearer | `{new_password}` | 204 |
+
+Public user fields: `id`, `username`, `display_name`, `is_active`, `created_at`.
+Hashes are never returned.
+
+Notes:
+
+- `username` must match `^[a-z0-9_]{3,30}$`. Login lowercases the username.
+- `GET /api/v1/health` returns `schema_version` from `alembic_version` (currently
+  `0001_master_data`).
+- `POST /api/v1/setup/owner` works only when the `users` table is empty.
+- `POST /api/v1/auth/logout` revokes only the current session.
+- `POST /api/v1/auth/change-password` revokes all other sessions of the user and
+  keeps the current session.
+- `POST /api/v1/users` checks the password minimum (400 `WEAK_PASSWORD`).
+- `PATCH /api/v1/users/{user_id}` with `is_active: false` revokes all sessions of
+  that user. You cannot disable yourself.
+- `POST /api/v1/users/{user_id}/reset-password` revokes all sessions of that user.
+- `GET /api/v1/users` lists users in username order (oldest to newest, A to Z).
+
+## Try it with Swagger UI
+
+1. Start the API as above and open <http://127.0.0.1:8000/docs>.
+2. Open `POST /api/v1/setup/owner`, click **Try it out**, use username `ram`,
+   display name `Ram Owner`, a password of 8 or more characters, then
+   **Execute**. Expect `201`. A second call returns `403 SETUP_ALREADY_DONE`.
+3. Open `POST /api/v1/auth/login`, log in with the same username and password,
+   and copy `token` from the response.
+4. Click **Authorize** (top right), paste the token, then **Authorize** and
+   **Close**.
+5. Open `GET /api/v1/auth/me`, click **Execute**. Expect `200` with the user.
+6. Open `GET /api/v1/health`, click **Execute**. Expect `200` and
+   `schema_version: 0001_master_data`.
+
+## Try it with PowerShell
+
+```powershell
+$base = "http://127.0.0.1:8000/api/v1"
+Invoke-RestMethod "$base/health"
+
+# First run only:
+$owner = @{ username = "ram"; display_name = "Ram Owner"; password = "<your password>" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "$base/setup/owner" -ContentType "application/json" -Body $owner
+
+$login = @{ username = "ram"; password = "<your password>" } | ConvertTo-Json
+$session = Invoke-RestMethod -Method Post -Uri "$base/auth/login" -ContentType "application/json" -Body $login
+
+$headers = @{ Authorization = "Bearer $($session.token)" }
+Invoke-RestMethod "$base/auth/me" -Headers $headers
+Invoke-RestMethod "$base/users" -Headers $headers
+```
+
+If an error occurs in PowerShell, wrap the call in `try { ... } catch { $_.ErrorDetails.Message }`
+to see the JSON error body.
