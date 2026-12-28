@@ -1,5 +1,7 @@
 """Tests for setup, login, sessions, throttling and password hashing."""
 
+import logging
+import time
 from datetime import timedelta
 
 from sqlalchemy import select
@@ -7,7 +9,7 @@ from sqlalchemy import select
 from app.api.auth import get_throttle
 from app.db.base import utcnow
 from app.db.models import User, UserSession
-from app.security.passwords import hash_password, verify_password
+from app.security.passwords import DUMMY_PASSWORD_HASH, hash_password, verify_password
 from app.security.throttle import LoginThrottle
 from app.security.tokens import hash_token
 from conftest import auth_headers
@@ -151,14 +153,87 @@ def test_password_hash_format_and_verify():
     assert hash_password("correct horse") != stored
 
 
-def test_weak_password_rejected_on_user_creation(client, owner):
-    response = client.post(
+def test_password_boundary_seven_rejected_eight_accepted(client, owner):
+    rejected = client.post(
         "/api/v1/users",
         headers=auth_headers(owner["token"]),
-        json={"username": "sita", "display_name": "Sita", "password": "short"},
+        json={"username": "sita", "display_name": "Sita", "password": "1234567"},
     )
-    assert response.status_code == 400
-    assert response.json()["error"]["code"] == "WEAK_PASSWORD"
+    assert rejected.status_code == 400
+    assert rejected.json()["error"]["code"] == "WEAK_PASSWORD"
+
+    accepted = client.post(
+        "/api/v1/users",
+        headers=auth_headers(owner["token"]),
+        json={"username": "sita", "display_name": "Sita", "password": "12345678"},
+    )
+    assert accepted.status_code == 201
+    logged = client.post(
+        "/api/v1/auth/login", json={"username": "sita", "password": "12345678"}
+    )
+    assert logged.status_code == 200
+
+
+def test_unknown_username_runs_dummy_hash_check(client, owner, monkeypatch):
+    import app.api.auth as auth_module
+
+    real_verify = auth_module.verify_password
+    checked_hashes = []
+
+    def slow_verify(password, stored):
+        checked_hashes.append(stored)
+        time.sleep(0.05)
+        return real_verify(password, stored)
+
+    monkeypatch.setattr(auth_module, "verify_password", slow_verify)
+
+    started = time.perf_counter()
+    wrong = client.post(
+        "/api/v1/auth/login", json={"username": "owner", "password": "wrong-password"}
+    )
+    wrong_elapsed = time.perf_counter() - started
+
+    started = time.perf_counter()
+    unknown = client.post(
+        "/api/v1/auth/login", json={"username": "nobody", "password": "wrong-password"}
+    )
+    unknown_elapsed = time.perf_counter() - started
+
+    assert wrong.status_code == unknown.status_code == 401
+    assert wrong.json() == unknown.json()
+    assert checked_hashes[1] == DUMMY_PASSWORD_HASH
+    assert wrong_elapsed >= 0.05
+    assert unknown_elapsed >= 0.05
+
+
+def test_passwords_never_appear_in_logs_or_responses(client, owner, caplog):
+    secret = "Log-Secret-Pass-1"
+    with caplog.at_level(logging.DEBUG):
+        bad = client.post(
+            "/api/v1/auth/login", json={"username": "owner", "password": secret}
+        )
+        good = client.post(
+            "/api/v1/auth/login",
+            json={"username": "owner", "password": owner["password"]},
+        )
+        created = client.post(
+            "/api/v1/users",
+            headers=auth_headers(owner["token"]),
+            json={"username": "sita", "display_name": "Sita", "password": secret},
+        )
+        reset = client.post(
+            f"/api/v1/users/{created.json()['user']['id']}/reset-password",
+            headers=auth_headers(owner["token"]),
+            json={"new_password": secret},
+        )
+    assert bad.status_code == 401
+    assert good.status_code == 200
+    assert created.status_code == 201
+    assert reset.status_code == 204
+    for text in (caplog.text, bad.text, good.text, created.text):
+        assert secret not in text
+        assert owner["password"] not in text
+        assert "scrypt$" not in text
 
 
 def test_stored_token_hash_and_password_hash(client, owner, db):

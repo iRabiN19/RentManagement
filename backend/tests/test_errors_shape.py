@@ -3,6 +3,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from rentcore.errors import RuleViolation
 from conftest import auth_headers
 
 PASSWORD = "test-password-1"
@@ -63,6 +64,20 @@ def test_non_local_caller_is_rejected_on_every_route(app, owner):
     for response in (health, setup, me):
         assert response.status_code == 401
         assert_error_shape(response, "DEVICE_TOKEN_REQUIRED")
+
+
+def test_rule_violation_shape(client):
+    app = create_app()
+
+    @app.get("/rule-boom")
+    def boom():
+        raise RuleViolation("BALANCE_TOO_LOW", amount="100")
+
+    with TestClient(app) as test_client:
+        response = test_client.get("/rule-boom")
+    assert response.status_code == 409
+    assert_error_shape(response, "BALANCE_TOO_LOW")
+    assert response.json()["error"]["params"] == {"amount": "100"}
 
 
 def test_unexpected_error_hides_details(client):

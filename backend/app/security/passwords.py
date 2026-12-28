@@ -10,6 +10,12 @@ SCRYPT_P = 1
 SALT_BYTES = 16
 HASH_BYTES = 32
 MIN_PASSWORD_LENGTH = 8
+# Valid stored hash checked when the username is unknown, so both login
+# failure paths do the same scrypt work.
+DUMMY_PASSWORD_HASH = (
+    f"scrypt${SCRYPT_N}${SCRYPT_R}${SCRYPT_P}$"
+    + "00" * SALT_BYTES + "$" + "00" * HASH_BYTES
+)
 
 
 def hash_password(password: str) -> str:

@@ -112,6 +112,21 @@ def test_reset_password_revokes_sessions_and_changes_login(client, owner):
     assert new_login.status_code == 200
 
 
+def test_reset_password_weak_rejected(client, owner):
+    sita = _create(client, owner["token"], "sita", "Sita").json()["user"]
+    response = client.post(
+        f"/api/v1/users/{sita['id']}/reset-password",
+        headers=auth_headers(owner["token"]),
+        json={"new_password": "1234567"},
+    )
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "WEAK_PASSWORD"
+    login = client.post(
+        "/api/v1/auth/login", json={"username": "sita", "password": PASSWORD}
+    )
+    assert login.status_code == 200
+
+
 def test_reset_password_unknown_user(client, owner):
     response = client.post(
         "/api/v1/users/999999/reset-password",
@@ -139,7 +154,7 @@ def test_change_password_keeps_current_session_only(client, owner):
     weak = client.post(
         "/api/v1/auth/change-password",
         headers=auth_headers(owner["token"]),
-        json={"old_password": owner["password"], "new_password": "short"},
+        json={"old_password": owner["password"], "new_password": "1234567"},
     )
     assert weak.status_code == 400
     assert weak.json()["error"]["code"] == "WEAK_PASSWORD"

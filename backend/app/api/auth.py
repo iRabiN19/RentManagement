@@ -21,7 +21,7 @@ from app.db.base import utcnow
 from app.db.models import User, UserSession
 from app.schemas.auth import ChangePasswordRequest, LoginRequest
 from app.schemas.users import OwnerSetupRequest
-from app.security.passwords import hash_password, verify_password
+from app.security.passwords import DUMMY_PASSWORD_HASH, hash_password, verify_password
 from app.security.throttle import LoginThrottle
 from app.security.tokens import new_session_token
 
@@ -97,7 +97,9 @@ def login(
         )
 
     user = db.scalar(select(User).where(User.username == body.username.lower()))
-    if user is None or not verify_password(body.password, user.password_hash):
+    stored_hash = user.password_hash if user is not None else DUMMY_PASSWORD_HASH
+    password_ok = verify_password(body.password, stored_hash)
+    if user is None or not password_ok:
         throttle.record_failure(key)
         raise ApiError(401, "INVALID_CREDENTIALS", "Invalid username or password")
     if not user.is_active:

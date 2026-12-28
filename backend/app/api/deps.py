@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -12,6 +13,12 @@ from app.db.session import SessionLocal
 from app.db.models import User, UserSession
 from app.security.passwords import MIN_PASSWORD_LENGTH
 from app.security.tokens import hash_token
+
+
+bearer_scheme = HTTPBearer(
+    auto_error=False,
+    description="Paste the token returned by POST /api/v1/auth/login.",
+)
 
 
 def get_db():
@@ -43,7 +50,9 @@ class AuthContext:
 
 
 def current_auth(
-    request: Request, db: Session = Depends(get_db)
+    request: Request,
+    db: Session = Depends(get_db),
+    _: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> AuthContext:
     """Resolve the Bearer token to a live session and its active user."""
     header = request.headers.get("Authorization", "")
