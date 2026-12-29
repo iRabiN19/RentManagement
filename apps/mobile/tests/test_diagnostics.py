@@ -173,7 +173,6 @@ def test_startup_shows_skeleton_then_welcome(monkeypatch):
         return str(MOBILE)
 
     monkeypatch.setattr(app_module, "get_data_dir", _no_data_dir)
-    monkeypatch.setattr(app_module, "BOOT_HOLD_SECONDS", 0)
     page = _FakePage()
     main(page)
     assert _root_view(page).key == "skeleton_view"
@@ -208,7 +207,6 @@ def test_startup_loads_saved_language(monkeypatch, tmp_path):
         return data_dir
 
     monkeypatch.setattr(app_module, "get_data_dir", _data_dir)
-    monkeypatch.setattr(app_module, "BOOT_HOLD_SECONDS", 0)
     page = _FakePage()
     main(page)
     _run_tasks(page)

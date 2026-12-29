@@ -1,7 +1,5 @@
 """App entry: skeleton while starting, then route between welcome and diagnostics."""
 
-import asyncio
-
 import flet as ft
 
 from src.labels import label
@@ -10,9 +8,6 @@ from src.views.diagnostics_view import build_diagnostics_view
 from src.views.glass import glass_background
 from src.views.skeleton_view import build_skeleton_view
 from src.views.welcome_view import build_welcome_view
-
-# Short hold so the skeleton does not just flash on fast devices.
-BOOT_HOLD_SECONDS = 0.4
 
 
 def main(page: ft.Page) -> None:
@@ -46,7 +41,6 @@ def main(page: ft.Page) -> None:
             state["lang"] = read_language(data_dir)
         except Exception:
             pass
-        await asyncio.sleep(BOOT_HOLD_SECONDS)
         show()
 
     set_root(build_skeleton_view())
