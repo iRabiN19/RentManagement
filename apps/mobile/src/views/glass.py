@@ -34,11 +34,9 @@ def glass_panel(
     *,
     radius: int = 24,
     padding: int = 16,
-    key: str | None = None,
 ) -> ft.Container:
     """Frosted white panel: translucent fill, thin light border, soft shadow."""
     return ft.Container(
-        key=key,
         content=content,
         padding=padding,
         border_radius=radius,
