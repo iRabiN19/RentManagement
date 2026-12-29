@@ -1,7 +1,7 @@
 # Phone Verification Sheet (Phase 7)
 
 Use this sheet to record the on-phone check results for the Android APK.
-Status: **awaiting owner confirmation** until at least 2 phones are checked. Phone 1 is recorded (owner report, no issues); Phone 2 is still needed.
+Status: **owner checked 2 phones, no issues reported** (2026-12-29: Xiaomi 14T Android 16 and Xiaomi 15 Ultra Android 17). The owner gave summary results only; the exact card text was not captured. Rows marked "not captured" can be filled later if needed. Agent 1 can now review the sheet for the phase gate.
 
 ## APK under test
 
@@ -113,30 +113,32 @@ Owner report, 2026-12-29: checked on the phone, no issues identified. The owner 
 
 ### Phone 2
 
+Owner report, 2026-12-29: checked on the phone, no issues identified. The owner gave the summary only, not the card text.
+
 | Item | Value |
 |---|---|
-| Owner / label | |
-| Model | |
-| Android version | |
-| API level (Android 12 = 31) | |
-| Install result | |
-| Language toggle (EN/NE) | |
+| Owner / label | Owner's phone (Phone 2) |
+| Model | Xiaomi 15 Ultra |
+| Android version | 17 |
+| API level (Android 12 = 31) | 37 (not reported; matches Android 17) |
+| Install result | Installed, no issues (owner report) |
+| Language toggle (EN/NE) | Works (owner report, no issues) |
 
 | Card | Status (OK / FAILED / INFO) | Detail text |
 |---|---|---|
-| App info (shows device model) | | |
-| SQLite | | |
-| Token storage (fallback) | | |
-| Shared code (rentcore) | | |
-| QR scanner | | |
-| Nepali font | | |
+| App info (shows device model) | OK (owner report) | Not captured; owner reported no issues |
+| SQLite | OK (owner report) | Not captured; owner reported no issues |
+| Token storage (fallback) | OK (owner report) | Not captured; owner reported no issues |
+| Shared code (rentcore) | OK (owner report) | Not captured; owner reported no issues |
+| QR scanner | INFO (owner report) | Not captured; owner reported no issues |
+| Nepali font | INFO (owner report) | No boxes (owner report, no issues) |
 
 | Check | Result |
 |---|---|
-| Nepali sentence and 12 month names show with no boxes | |
-| SQLite diag rows before reopening | |
-| SQLite diag rows after reopening | |
-| App opens in airplane mode | |
+| Nepali sentence and 12 month names show with no boxes | Yes (owner report) |
+| SQLite diag rows before reopening | Not captured |
+| SQLite diag rows after reopening | Not captured |
+| App opens in airplane mode | No issues (owner report) |
 
 ### Phone 3 (optional)
 
@@ -165,5 +167,5 @@ For each phone:
 
 | Item | Result | Date | Confirmed by |
 |---|---|---|---|
-| S1: SQLite, token storage, Nepali font, rentcore in APK | Awaiting owner confirmation | | |
-| S3 first trial: scanner unavailable, manual code fallback | Awaiting owner confirmation | | |
+| S1: SQLite, token storage, Nepali font, rentcore in APK | Pass, no issues (summary report; card text not captured) | 2026-12-29 | Owner (2 phones) |
+| S3 first trial: scanner unavailable, manual code fallback | Pass, no issues (summary report; card text not captured) | 2026-12-29 | Owner (2 phones) |
