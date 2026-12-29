@@ -27,7 +27,7 @@ def _card(lang: str, key: str, status: str, *body: ft.Control) -> ft.Control:
             [
                 ft.Row(
                     [
-                        ft.Text(label(lang, key), weight=ft.FontWeight.BOLD),
+                        ft.Text(label(lang, key), weight=ft.FontWeight.BOLD, color="#1F2937"),
                         ft.Text(
                             label(lang, f"status.{status}"),
                             color=_STATUS_COLORS[status],
@@ -76,7 +76,7 @@ def build_diagnostics_view(page, state, show) -> ft.Control:
             run_scanner_probe(),
         ]
         results_col.controls[:] = [
-            _card(lang, r["key"], r["status"], ft.Text(r["detail"], size=11))
+            _card(lang, r["key"], r["status"], ft.Text(r["detail"], size=11, color="#4B5563"))
             for r in items
         ]
         results_col.controls.append(
@@ -84,9 +84,9 @@ def build_diagnostics_view(page, state, show) -> ft.Control:
                 lang,
                 "check.font",
                 "info",
-                ft.Text(label(lang, "diag.font_instruction"), size=11),
-                ft.Text(FONT_SAMPLE, size=18),
-                ft.Text(" ".join(MONTHS_NE), size=14),
+                ft.Text(label(lang, "diag.font_instruction"), size=11, color="#4B5563"),
+                ft.Text(FONT_SAMPLE, size=18, color="#1F2937"),
+                ft.Text(" ".join(MONTHS_NE), size=14, color="#1F2937"),
             )
         )
         page.update()
@@ -99,7 +99,7 @@ def build_diagnostics_view(page, state, show) -> ft.Control:
         [
             ft.Row(
                 [
-                    ft.Text(label(lang, "diag.title"), size=22, weight=ft.FontWeight.BOLD),
+                    ft.Text(label(lang, "diag.title"), size=22, weight=ft.FontWeight.BOLD, color="#1F2937"),
                     ft.TextButton(content=label(lang, "diag.back"), on_click=go_back),
                 ],
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,

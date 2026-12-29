@@ -23,13 +23,13 @@ def build_welcome_view(page, state, show) -> ft.Control:
 
     return ft.Column(
         [
-            ft.Text(label(lang, "welcome.title"), size=32, weight=ft.FontWeight.BOLD),
-            ft.Text(APP_VERSION, size=12),
+            ft.Text(label(lang, "welcome.title"), size=32, weight=ft.FontWeight.BOLD, color="#1F2937"),
+            ft.Text(APP_VERSION, size=12, color="#6B7280"),
             glass_panel(
                 ft.Column(
                     [
-                        ft.Text(label(lang, "welcome.status"), size=16, weight=ft.FontWeight.BOLD),
-                        ft.Text(label(lang, "welcome.note"), size=12),
+                        ft.Text(label(lang, "welcome.status"), size=16, weight=ft.FontWeight.BOLD, color="#1F2937"),
+                        ft.Text(label(lang, "welcome.note"), size=12, color="#4B5563"),
                     ],
                     spacing=4,
                 ),
@@ -37,7 +37,7 @@ def build_welcome_view(page, state, show) -> ft.Control:
             glass_panel(
                 ft.Row(
                     [
-                        ft.Text(label(lang, "welcome.toggle"), size=16),
+                        ft.Text(label(lang, "welcome.toggle"), size=16, color="#1F2937"),
                         ft.Switch(
                             value=(lang == "en"),
                             on_change=toggle_lang,

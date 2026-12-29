@@ -13,7 +13,15 @@ from src.views.welcome_view import build_welcome_view
 def main(page: ft.Page) -> None:
     # Bundled Devanagari font so Nepali text does not show as boxes.
     page.fonts = {"NotoSansDevanagari": "fonts/NotoSansDevanagari-Regular.ttf"}
-    page.theme = ft.Theme(font_family="NotoSansDevanagari")
+    # Dark text on the light glass background so labels stay readable.
+    page.theme = ft.Theme(
+        font_family="NotoSansDevanagari",
+        color_scheme=ft.ColorScheme(
+            primary="#0F766E",
+            on_surface="#1F2937",
+            surface="#FFFFFF",
+        ),
+    )
     page.title = label("ne", "welcome.title")
 
     state = {"lang": "ne", "view": "welcome"}

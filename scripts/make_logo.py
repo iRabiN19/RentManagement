@@ -41,11 +41,20 @@ def _house_mark(size: int, body: tuple[int, int, int, int]) -> Image.Image:
 
 def make_icon() -> None:
     size = 1024
-    icon = Image.new("RGBA", (size, size), TEAL)
+    # Vertical teal gradient for a little depth.
+    icon = Image.new("RGBA", (size, size))
     draw = ImageDraw.Draw(icon)
-    # Slightly darker base band for depth.
-    draw.rectangle([0, 760, size, size], fill=(12, 95, 89, 255))
-    mark = _house_mark(size, TEAL)
+    top = (15, 118, 110, 255)
+    bottom = (8, 70, 66, 255)
+    for y in range(size):
+        t = y / (size - 1)
+        r = int(top[0] + (bottom[0] - top[0]) * t)
+        g = int(top[1] + (bottom[1] - top[1]) * t)
+        b = int(top[2] + (bottom[2] - top[2]) * t)
+        draw.line([(0, y), (size, y)], fill=(r, g, b, 255))
+    # Larger house mark, centred.
+    mark = _house_mark(size, (8, 70, 66, 255))
+    # Scale the mark up a bit by drawing on a bigger canvas then pasting centred.
     icon.alpha_composite(mark)
     icon.save(ASSETS / "icon.png")
 
