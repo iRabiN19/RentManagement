@@ -8,6 +8,10 @@ from src.views.welcome_view import build_welcome_view
 
 
 def main(page: ft.Page) -> None:
+    # Bundled Devanagari font so Nepali text does not show as boxes.
+    page.fonts = {"NotoSansDevanagari": "fonts/NotoSansDevanagari-Regular.ttf"}
+    page.theme = ft.Theme(font_family="NotoSansDevanagari")
+
     state = {"lang": "ne", "view": "welcome"}
 
     def show() -> None:

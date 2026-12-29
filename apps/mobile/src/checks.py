@@ -26,12 +26,16 @@ def _error(key: str, exc: Exception) -> dict:
     return _result(key, "failed", f"{type(exc).__name__}: {exc}")
 
 
-def run_app_info(app_version: str, data_dir: str) -> dict:
-    detail = (
-        f"platform={platform.system().lower()} python={sys.version.split()[0]} "
-        f"app={app_version} data={data_dir}"
-    )
-    return _result("check.app", "ok", detail)
+def run_app_info(app_version: str, data_dir: str, device: str = "") -> dict:
+    parts = [
+        f"platform={platform.system().lower()}",
+        f"python={sys.version.split()[0]}",
+        f"app={app_version}",
+        f"data={data_dir}",
+    ]
+    if device:
+        parts.insert(0, f"device={device}")
+    return _result("check.app", "ok", " ".join(parts))
 
 
 def run_sqlite_check(data_dir: str) -> dict:

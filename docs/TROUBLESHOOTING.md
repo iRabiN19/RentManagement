@@ -53,3 +53,24 @@ Rebuild after `local_db.py` was reduced to the `meta` and `pending_operations` t
 - APK: apps/mobile/build/apk/rent-mobile.apk (145,618,923 bytes, 138.9 MiB).
 - SHA-1: 29e9129362ad91f4580f488cfce2330b01419a98 (`rent-mobile.apk.sha1`).
 - On-phone installation and the on-phone check results are still awaiting owner confirmation.
+
+## Phase 7 build result (2026-12-29, one-command build script)
+
+First build with `scripts/build_mobile.py`.
+
+- Command: `python scripts/build_mobile.py` from the repository root with `.venv` active.
+- Result: build exited with code 0, about 1.5 minutes.
+- APK: apps/mobile/build/apk/rent-mobile.apk (145,618,759 bytes, 138.9 MiB).
+- SHA-1: 2498d56fe0a58207392171499f5ed4da3735f719.
+- Later rebuilds replaced this file with newer APKs in the same path.
+
+## Phase 7 rebuild result (2026-12-29, device model in App info)
+
+Rebuild with `scripts/build_mobile.py` after the device model was added to the App info card, the Nepali font was bundled, and the app version moved to one source (`src/version.py`).
+
+- Command: `python scripts/build_mobile.py` from the repository root with `.venv` active.
+- Result: build exited with code 0, about 1.5 minutes.
+- APK: apps/mobile/build/apk/rent-mobile.apk (145,971,175 bytes, 139.2 MiB).
+- SHA-1: 3b144e67ee9212dd4b55e02e8de2f92de097b183.
+- Checked in the APK: `assets/app.zip` holds `assets/fonts/NotoSansDevanagari-Regular.ttf`, and the compiled `src/checks.pyc` and `src/views/diagnostics_view.pyc` contain the device-model code.
+- On-phone check of the device model line and the font card is awaiting owner confirmation.

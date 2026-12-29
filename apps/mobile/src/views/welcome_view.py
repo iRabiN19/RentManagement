@@ -3,6 +3,7 @@
 import flet as ft
 
 from src.labels import label
+from src.version import APP_VERSION
 
 
 def build_welcome_view(page, state, show) -> ft.Control:
@@ -19,7 +20,7 @@ def build_welcome_view(page, state, show) -> ft.Control:
     return ft.Column(
         [
             ft.Text(label(lang, "welcome.title"), size=32, weight=ft.FontWeight.BOLD),
-            ft.Text("0.1.0", size=12),
+            ft.Text(APP_VERSION, size=12),
             ft.Card(
                 content=ft.Container(
                     content=ft.Column(

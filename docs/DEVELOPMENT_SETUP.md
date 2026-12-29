@@ -202,4 +202,33 @@ Prerequisites: phones with Android 10+ (API 29+), USB cable, ~10 GB free disk, i
 5. Install: copy APK to phone and tap, or `adb install -r build/apk/app-release.apk`.
 6. Open app -> "Run device checks"; record the six cards.
 
+One-command build (from the repository root with `.venv` active):
+
+```
+python scripts/build_mobile.py
+```
+
+This runs `prepare_mobile.py`, sets `JAVA_HOME` (JDK 21) and `ANDROID_HOME` (Android SDK) when they are not set, runs `flet build apk`, and prints the APK path, size and SHA-1. Default paths: `~/java/21.0.13.1+2` and `~/Android/sdk`. Set the environment variables to use other paths. Output: `apps/mobile/build/apk/rent-mobile.apk`.
+
 min SDK is 29 (Android 10). Lower only for an older real phone (decision D-23).
+
+### Back up the signing key
+
+`flet build apk` signs the APK with the Android debug key on this PC:
+
+- Keystore file: `%USERPROFILE%\.android\debug.keystore` (on this PC: `C:\Users\PREDATOR\.android\debug.keystore`).
+- Key alias: `androiddebugkey`. Store and key password: `android` (default).
+- Check the signer of an APK: `apksigner verify --print-certs apps/mobile/build/apk/rent-mobile.apk` from `C:\Users\PREDATOR\Android\sdk\build-tools\36.0.0\` with `JAVA_HOME` set to JDK 21. The certificate SHA-256 must match the key.
+- Key certificate SHA-256: `fe7bfddce8ecdecada07172afbc4c4dd71bd2372c7c506478ea3836f0967be4c`.
+
+The phones only take an in-place update when the signing key is the same. If this key is lost, every phone must uninstall the app and pair again.
+
+Backup step (outside the repository):
+
+1. Make a folder outside the repo, for example `%USERPROFILE%\rentapp-keys\`.
+2. Copy the file: `copy "%USERPROFILE%\.android\debug.keystore" "%USERPROFILE%\rentapp-keys\debug.keystore"`.
+3. Make a second copy on a USB drive or in a personal cloud folder that only you can open.
+4. Do not copy it into the project folder, and never commit it. `.gitignore` does not protect a file placed outside the repo, so keep it in a private location.
+5. Record the backup date and folder in `docs/APK_UPDATE_LOG.md` (not the passwords).
+
+Before Phase 8 pairing starts, replace this debug key with a fixed release keystore as planned in the Phase 7 handover notes.

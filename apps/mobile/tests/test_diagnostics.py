@@ -1,5 +1,8 @@
 """Tests for the mobile diagnostics labels and cards."""
 
+import tomllib
+from pathlib import Path
+
 import flet as ft
 
 from src.checks import (
@@ -10,6 +13,7 @@ from src.checks import (
     run_sqlite_check,
 )
 from src.labels import EN, NE, label
+from src.version import APP_VERSION
 from src.views.diagnostics_view import _card
 
 STATUSES = ("ok", "failed", "info")
@@ -18,7 +22,7 @@ STATUSES = ("ok", "failed", "info")
 def _all_results(tmp_path):
     data_dir = str(tmp_path)
     return [
-        run_app_info("0.1.0", data_dir),
+        run_app_info(APP_VERSION, data_dir),
         run_sqlite_check(data_dir),
         run_secure_storage_check(data_dir),
         run_rentcore_check(),
@@ -39,6 +43,24 @@ def test_check_results_have_title_key_and_status_label(tmp_path):
         for table in (EN, NE):
             assert table.get(key), key
             assert table.get(f"status.{status}"), f"status.{status}"
+
+
+def test_diagnostics_smoke_on_pc(tmp_path):
+    results = _all_results(tmp_path)
+    by_key = {result["key"]: result for result in results}
+    assert by_key["check.app"]["status"] == "ok"
+    assert by_key["check.sqlite"]["status"] == "ok"
+    assert by_key["check.secure"]["status"] == "ok"
+    assert by_key["check.rentcore"]["status"] == "ok"
+    assert by_key["check.scanner"]["status"] == "info"
+    for result in results:
+        assert result["detail"]
+
+
+def test_version_matches_pyproject():
+    pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    assert data["project"]["version"] == APP_VERSION
 
 
 def test_font_card_keys_exist_in_both_languages():

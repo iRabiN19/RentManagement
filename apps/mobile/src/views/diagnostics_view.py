@@ -11,6 +11,7 @@ from src.checks import (
 )
 from src.labels import FONT_SAMPLE, MONTHS_NE, label
 from src.storage import get_data_dir
+from src.version import APP_VERSION
 
 _STATUS_COLORS = {
     "ok": ft.Colors.GREEN,
@@ -44,14 +45,31 @@ def _card(lang: str, key: str, status: str, *body: ft.Control) -> ft.Control:
     )
 
 
+async def _device_text(page) -> str:
+    try:
+        info = await page.get_device_info()
+    except Exception:
+        return ""
+    if isinstance(info, ft.AndroidDeviceInfo):
+        name = " ".join(p for p in (info.manufacturer, info.model) if p)
+        return f"{name} Android {info.version.release} (API {info.version.sdk})"
+    if isinstance(info, ft.WindowsDeviceInfo):
+        return (
+            f"{info.computer_name} Windows {info.major_version}.{info.minor_version} "
+            f"build {info.build_number}"
+        )
+    return ""
+
+
 def build_diagnostics_view(page, state, show) -> ft.Control:
     lang = state["lang"]
     results_col = ft.Column(spacing=8)
 
     async def run_checks():
         data_dir = await get_data_dir()
+        device = await _device_text(page)
         items = [
-            run_app_info("0.1.0", data_dir),
+            run_app_info(APP_VERSION, data_dir, device),
             run_sqlite_check(data_dir),
             run_secure_storage_check(data_dir),
             run_rentcore_check(),
