@@ -5,7 +5,7 @@ import flet as ft
 from src.labels import label
 from src.storage import write_language
 from src.version import APP_VERSION
-from src.views.glass import BRAND_TEAL, glass_panel
+from src.views.glass import BRAND_TEAL, TEXT_DARK, TEXT_MUTED, TEXT_SUBTLE, glass_panel
 
 
 def build_welcome_view(page, state, show) -> ft.Control:
@@ -23,13 +23,13 @@ def build_welcome_view(page, state, show) -> ft.Control:
 
     return ft.Column(
         [
-            ft.Text(label(lang, "welcome.title"), size=32, weight=ft.FontWeight.BOLD, color="#1F2937"),
-            ft.Text(APP_VERSION, size=12, color="#6B7280"),
+            ft.Text(label(lang, "welcome.title"), size=32, weight=ft.FontWeight.BOLD, color=TEXT_DARK),
+            ft.Text(APP_VERSION, size=12, color=TEXT_SUBTLE),
             glass_panel(
                 ft.Column(
                     [
-                        ft.Text(label(lang, "welcome.status"), size=16, weight=ft.FontWeight.BOLD, color="#1F2937"),
-                        ft.Text(label(lang, "welcome.note"), size=12, color="#4B5563"),
+                        ft.Text(label(lang, "welcome.status"), size=16, weight=ft.FontWeight.BOLD, color=TEXT_DARK),
+                        ft.Text(label(lang, "welcome.note"), size=12, color=TEXT_MUTED),
                     ],
                     spacing=4,
                 ),
@@ -37,7 +37,7 @@ def build_welcome_view(page, state, show) -> ft.Control:
             glass_panel(
                 ft.Row(
                     [
-                        ft.Text(label(lang, "welcome.toggle"), size=16, color="#1F2937"),
+                        ft.Text(label(lang, "welcome.toggle"), size=16, color=TEXT_DARK),
                         ft.Switch(
                             value=(lang == "en"),
                             on_change=toggle_lang,

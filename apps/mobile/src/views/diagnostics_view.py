@@ -12,7 +12,7 @@ from src.checks import (
 from src.labels import FONT_SAMPLE, MONTHS_NE, label
 from src.storage import get_data_dir
 from src.version import APP_VERSION
-from src.views.glass import glass_panel
+from src.views.glass import TEXT_DARK, TEXT_MUTED, glass_panel
 
 _STATUS_COLORS = {
     "ok": ft.Colors.GREEN,
@@ -27,7 +27,7 @@ def _card(lang: str, key: str, status: str, *body: ft.Control) -> ft.Control:
             [
                 ft.Row(
                     [
-                        ft.Text(label(lang, key), weight=ft.FontWeight.BOLD, color="#1F2937"),
+                        ft.Text(label(lang, key), weight=ft.FontWeight.BOLD, color=TEXT_DARK),
                         ft.Text(
                             label(lang, f"status.{status}"),
                             color=_STATUS_COLORS[status],
@@ -76,7 +76,7 @@ def build_diagnostics_view(page, state, show) -> ft.Control:
             run_scanner_probe(),
         ]
         results_col.controls[:] = [
-            _card(lang, r["key"], r["status"], ft.Text(r["detail"], size=11, color="#4B5563"))
+            _card(lang, r["key"], r["status"], ft.Text(r["detail"], size=11, color=TEXT_MUTED))
             for r in items
         ]
         results_col.controls.append(
@@ -84,9 +84,9 @@ def build_diagnostics_view(page, state, show) -> ft.Control:
                 lang,
                 "check.font",
                 "info",
-                ft.Text(label(lang, "diag.font_instruction"), size=11, color="#4B5563"),
-                ft.Text(FONT_SAMPLE, size=18, color="#1F2937"),
-                ft.Text(" ".join(MONTHS_NE), size=14, color="#1F2937"),
+                ft.Text(label(lang, "diag.font_instruction"), size=11, color=TEXT_MUTED),
+                ft.Text(FONT_SAMPLE, size=18, color=TEXT_DARK),
+                ft.Text(" ".join(MONTHS_NE), size=14, color=TEXT_DARK),
             )
         )
         page.update()
@@ -99,7 +99,7 @@ def build_diagnostics_view(page, state, show) -> ft.Control:
         [
             ft.Row(
                 [
-                    ft.Text(label(lang, "diag.title"), size=22, weight=ft.FontWeight.BOLD, color="#1F2937"),
+                    ft.Text(label(lang, "diag.title"), size=22, weight=ft.FontWeight.BOLD, color=TEXT_DARK),
                     ft.TextButton(content=label(lang, "diag.back"), on_click=go_back),
                 ],
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,

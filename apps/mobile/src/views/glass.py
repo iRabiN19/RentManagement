@@ -3,6 +3,10 @@
 import flet as ft
 
 BRAND_TEAL = "#0F766E"
+# Text colours on the light glass background (readable, not the faded default).
+TEXT_DARK = "#1F2937"
+TEXT_MUTED = "#4B5563"
+TEXT_SUBTLE = "#6B7280"
 GLASS_BG = ft.Colors.with_opacity(0.62, ft.Colors.WHITE)
 GLASS_BORDER = ft.Colors.with_opacity(0.9, ft.Colors.WHITE)
 GLASS_SHADOW = ft.BoxShadow(
