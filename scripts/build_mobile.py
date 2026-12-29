@@ -47,9 +47,12 @@ def _setup_signing() -> None:
             "No release keystore configured. Set tool.flet.android.signing.key_store "
             "in apps/mobile/pyproject.toml or FLET_ANDROID_SIGNING_KEY_STORE."
         )
-    if not Path(key_store).is_file():
+    key_store_path = Path(key_store)
+    if not key_store_path.is_absolute():
+        key_store_path = MOBILE / key_store_path
+    if not key_store_path.is_file():
         raise SystemExit(
-            f"Release keystore not found: {key_store}. "
+            f"Release keystore not found: {key_store_path}. "
             "Restore it from backup or set FLET_ANDROID_SIGNING_KEY_STORE."
         )
     if not os.environ.get("FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD"):
@@ -62,9 +65,9 @@ def _setup_signing() -> None:
         or signing.get("key_alias")
         or "upload"
     )
-    os.environ["FLET_ANDROID_SIGNING_KEY_STORE"] = key_store
+    os.environ["FLET_ANDROID_SIGNING_KEY_STORE"] = str(key_store_path)
     os.environ["FLET_ANDROID_SIGNING_KEY_ALIAS"] = alias
-    print(f"release keystore: {key_store} (alias {alias})")
+    print(f"release keystore: {key_store_path} (alias {alias})")
 
 
 def _sha1(path: Path) -> str:
