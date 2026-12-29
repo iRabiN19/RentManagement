@@ -125,6 +125,12 @@ def test_app_registers_bundled_font():
     assert page.theme.font_family == "NotoSansDevanagari"
 
 
+def test_root_wraps_view_in_safe_area():
+    page = _FakePage()
+    main(page)
+    assert isinstance(page.controls[0], ft.SafeArea)
+
+
 def test_font_card_keys_exist_in_both_languages():
     for key in ("check.font", "diag.font_instruction"):
         assert EN.get(key)
