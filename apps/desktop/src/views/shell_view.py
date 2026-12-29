@@ -5,6 +5,7 @@ import flet as ft
 from src.api_client import ApiClient, ApiError, ApiUnreachable
 from src.labels import label
 from src.state import AppState
+from src.views.devices_view import build_devices_view
 from src.views.placeholder_view import build_placeholder_view
 from src.views.settings_view import build_settings_view
 
@@ -14,6 +15,7 @@ NAV_ITEMS = [
     ("tenants", ft.Icons.PEOPLE),
     ("payments", ft.Icons.PAYMENT),
     ("reports", ft.Icons.BAR_CHART),
+    ("devices", ft.Icons.PHONE_ANDROID),
     ("settings", ft.Icons.SETTINGS),
 ]
 
@@ -25,6 +27,8 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
     def page_control(index: int) -> ft.Control:
         if NAV_ITEMS[index][0] == "settings":
             return build_settings_view(page, state)
+        if NAV_ITEMS[index][0] == "devices":
+            return build_devices_view(page, state)
         return build_placeholder_view(NAV_ITEMS[index][0])
 
     def on_nav_change(e) -> None:

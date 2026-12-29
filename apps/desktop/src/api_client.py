@@ -21,8 +21,8 @@ class ApiUnreachable(Exception):
 
 
 class ApiClient:
-    def __init__(self, base_url: str, token: str | None = None) -> None:
-        self._http = httpx.Client(base_url=base_url, timeout=10.0)
+    def __init__(self, base_url: str, token: str | None = None, transport=None) -> None:
+        self._http = httpx.Client(base_url=base_url, timeout=10.0, transport=transport)
         self.token = token
 
     def close(self) -> None:
@@ -89,3 +89,9 @@ class ApiClient:
 
     def update_settings(self, changes: dict[str, Any]) -> dict[str, Any]:
         return self._request("PUT", "/api/v1/settings", changes)["settings"]
+
+    def list_devices(self) -> dict[str, Any]:
+        return self._request("GET", "/api/v1/devices")
+
+    def revoke_device(self, device_id: int) -> None:
+        self._request("POST", f"/api/v1/devices/{device_id}/revoke")
