@@ -14,23 +14,26 @@ Fill this table from the script output:
 
 | Item | Value |
 |---|---|
-| Build date | |
+| Build date | 2026-12-29 |
 | APK path | `apps/mobile/build/apk/rent-mobile.apk` |
-| Size (bytes / MiB) | |
-| SHA-1 | |
+| Size (bytes / MiB) | 145,971,439 bytes (139.2 MiB) |
+| SHA-1 | `8e211f992c2c644fcde5c09ee438895b0224da26` |
+| Build commit (App info card) | `1b6f4ee-dirty` |
+| Signing key | Fixed release keystore (`CN=RentApp`) |
 
 ## Steps on each phone
 
-1. Copy the APK to the phone, or run `adb install -r apps/mobile/build/apk/rent-mobile.apk`.
-2. Open the file and install it. Allow install from this source if Android asks.
-3. Open the app "Rent". The welcome screen must show in Nepali.
-4. Tap "Language" and check that the text changes to English. Tap again for Nepali.
-5. Tap "Run device checks", then "Run checks".
-6. Read all six cards and write the result in the table below.
-7. Close the app fully (recent apps, swipe away), reopen it, and run the checks again.
+1. If the phone has an older "Rent" app from Phase 7 (signed with the debug key), uninstall it first. Settings -> Apps -> Rent -> Uninstall. The new APK cannot install over it because the signing key changed. The old app holds only diagnostic rows.
+2. Copy the APK to the phone, or run `adb install apps/mobile/build/apk/rent-mobile.apk`.
+3. Open the file and install it. Allow install from this source if Android asks.
+4. Open the app "Rent". The welcome screen must show in Nepali.
+5. Tap "Language" and check that the text changes to English. Tap again for Nepali.
+6. Tap "Run device checks", then "Run checks".
+7. Read all six cards and write the result in the tables below.
+8. Close the app fully (recent apps, swipe away), reopen it, and run the checks again.
    Write the SQLite "diag rows" number before and after.
-8. Turn on airplane mode and open the app again. The screens must still open.
-9. If you have a phone older than Android 10, try it and record the error. Do not change min SDK.
+9. Turn on airplane mode and open the app again. The screens must still open.
+10. If you have a phone older than Android 10, try it and record the error. Do not change min SDK.
 
 ## Results per phone
 

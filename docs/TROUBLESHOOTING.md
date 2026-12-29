@@ -93,3 +93,17 @@ First run of `scripts/backup_drill.py` from the repository root with `.venv` act
 - Setup: Ubuntu, Python 3.13, MySQL 8.4 service container with database `rentdb_dev_test` and user `rentapp`, then `pip install -r requirements.txt` and `python -m pytest -q`.
 - The backend tests take the test database name from `DB_NAME=rentdb_dev` plus `_test`, so the service creates `rentdb_dev_test` directly.
 - The workflow has only been syntax-checked on the PC. It has not run on GitHub yet, so no CI error has been met so far.
+
+## Release keystore build result (2026-12-29)
+
+First APK built and signed with the fixed release keystore instead of the Android debug key.
+
+- Keystore: `C:\Users\PREDATOR\rentapp-keys\rentapp-release.jks`, alias `rentapp`, created with JDK 21 `keytool` (RSA 2048, 10000 days).
+- Keystore path and alias: in `apps/mobile/pyproject.toml` under `[tool.flet.android.signing]`. Password: from the `FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD` environment variable only.
+- Command: `python scripts/build_mobile.py` from the repository root with `.venv` active and the password env var set.
+- Result: build exited with code 0, about 1.5 minutes.
+- APK: apps/mobile/build/apk/rent-mobile.apk (145,971,175 bytes, 139.2 MiB).
+- SHA-1: c4e2781e02174e52dcb5aa1ac0822ad022c17f0b.
+- Signer check from the build script (`apksigner verify --print-certs`): `CN=RentApp, O=RentApp, C=NP`, certificate SHA-256 `c1e1b9107f68174bdb112cf8a680a71c145e414722819469b5db7a5ff5301d62`. Not the debug key.
+- Phones with the old debug-signed app must uninstall it once before installing this APK. On-phone result is awaiting owner confirmation.
+- Later build with the pyproject signing section and env-only password: APK 145,971,487 bytes, SHA-1 07aab383495bc56ac164fab39d48ec7ac5c9a444. The script printed clear errors when the password env var or the keystore file was missing.

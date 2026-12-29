@@ -17,3 +17,7 @@ path = "."
 
 [tool.flet.android]
 min_sdk_version = 29
+
+[tool.flet.android.signing]
+key_store = "C:/Users/PREDATOR/rentapp-keys/rentapp-release.jks"
+key_alias = "rentapp"

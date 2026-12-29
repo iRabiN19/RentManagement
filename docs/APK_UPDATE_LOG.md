@@ -9,7 +9,10 @@ One row for each APK built for the phones. Update the "Phones received" column w
 
 | Date | Phase | Version | SHA-1 | Size (bytes) | Phones received | Notes |
 |---|---|---|---|---|---|---|
-| 2026-12-29 | 7 | 0.1.0 | `3b144e67ee9212dd4b55e02e8de2f92de097b183` | 145,971,175 | None yet (awaiting owner) | Latest build: device model in App info, bundled Noto Sans Devanagari font, single version source, reduced local DB (`meta`, `pending_operations`) |
+| 2026-12-29 | 7 | 0.1.0 | `07aab383495bc56ac164fab39d48ec7ac5c9a444` | 145,971,487 | None yet (awaiting owner) | Latest build: signing path/alias from `pyproject.toml`, password from env only; shows build commit `1b6f4ee-dirty` in App info; signed with the release keystore (`CN=RentApp`, SHA-256 `c1e1b910…`). Phones must uninstall the old debug-signed app first |
+| 2026-12-29 | 7 | 0.1.0 | `8e211f992c2c644fcde5c09ee438895b0224da26` | 145,971,439 | None | Superseded. First build with the commit hash in App info |
+| 2026-12-29 | 7 | 0.1.0 | `c4e2781e02174e52dcb5aa1ac0822ad022c17f0b` | 145,971,175 | None | Superseded. First build signed with the release keystore |
+| 2026-12-29 | 7 | 0.1.0 | `3b144e67ee9212dd4b55e02e8de2f92de097b183` | 145,971,175 | None | Superseded. Signed with the debug key. Device model in App info, bundled font, single version source |
 | 2026-12-29 | 7 | 0.1.0 | `12744438dd6914627b0748c22e38f45cbfa3185c` | 145,971,139 | None | Superseded. Same changes as the latest build |
 | 2026-12-29 | 7 | 0.1.0 | `3c02275e8f97ac570f4868051b6a0f9b246a268d` | 145,970,703 | None | Superseded. First build with the bundled Nepali font |
 | 2026-12-29 | 7 | 0.1.0 | `2498d56fe0a58207392171499f5ed4da3735f719` | 145,618,759 | None | Superseded. First one-command build with `scripts/build_mobile.py` |

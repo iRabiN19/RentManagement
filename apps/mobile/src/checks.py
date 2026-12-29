@@ -17,6 +17,11 @@ from decimal import Decimal
 from src import local_db
 from src.storage import db_path, delete_token, read_token, write_token
 
+try:
+    from src.build_info import BUILD_COMMIT
+except ImportError:
+    BUILD_COMMIT = "unknown"
+
 
 def _result(key: str, status: str, detail: str) -> dict:
     return {"key": key, "status": status, "detail": detail}
@@ -31,6 +36,7 @@ def run_app_info(app_version: str, data_dir: str, device: str = "") -> dict:
         f"platform={platform.system().lower()}",
         f"python={sys.version.split()[0]}",
         f"app={app_version}",
+        f"commit={BUILD_COMMIT}",
         f"data={data_dir}",
     ]
     if device:

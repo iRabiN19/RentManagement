@@ -212,26 +212,63 @@ This runs `prepare_mobile.py`, sets `JAVA_HOME` (JDK 21) and `ANDROID_HOME` (And
 
 min SDK is 29 (Android 10). Lower only for an older real phone (decision D-23).
 
-### Back up the signing key
+### APK signing key (fixed release keystore)
 
-`flet build apk` signs the APK with the Android debug key on this PC:
+Since the Phase 8 preparation, `scripts/build_mobile.py` signs the APK with a fixed release keystore, not the Android debug key. The same key must be used for every future APK so phones can update in place and keep pairing data and local data.
 
-- Keystore file: `%USERPROFILE%\.android\debug.keystore` (on this PC: `C:\Users\PREDATOR\.android\debug.keystore`).
-- Key alias: `androiddebugkey`. Store and key password: `android` (default).
-- Check the signer of an APK: `apksigner verify --print-certs apps/mobile/build/apk/rent-mobile.apk` from `C:\Users\PREDATOR\Android\sdk\build-tools\36.0.0\` with `JAVA_HOME` set to JDK 21. The certificate SHA-256 must match the key.
-- Key certificate SHA-256: `fe7bfddce8ecdecada07172afbc4c4dd71bd2372c7c506478ea3836f0967be4c`.
+- Keystore file: `%USERPROFILE%\rentapp-keys\rentapp-release.jks` (on this PC: `C:\Users\PREDATOR\rentapp-keys\rentapp-release.jks`).
+- Key alias: `rentapp`. Key: RSA 2048, valid until 2054.
+- Keystore path and alias are in `apps/mobile/pyproject.toml` under `[tool.flet.android.signing]` (`key_store`, `key_alias`). They are not secrets.
+- Password: only from the environment variable `FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD`. Flet uses it for the key password too. Use `FLET_ANDROID_SIGNING_KEY_PASSWORD` only if the key password differs. Passwords never go in `pyproject.toml`, the repo, or docs.
+- Local note file (optional, outside the repo): `%USERPROFILE%\rentapp-keys\release-keystore.properties` holds the keystore path and password for your own use. Its access is limited to your Windows user. The build script does not read it. Never commit it, copy it into the repo, or paste its contents into chat.
+- Certificate SHA-256: `c1e1b9107f68174bdb112cf8a680a71c145e414722819469b5db7a5ff5301d62`.
+- Signer name: `CN=RentApp, O=RentApp, C=NP`.
 
-The phones only take an in-place update when the signing key is the same. If this key is lost, every phone must uninstall the app and pair again.
+How `scripts/build_mobile.py` uses the key:
+
+1. It reads `key_store` and `key_alias` from `apps/mobile/pyproject.toml` (or `FLET_ANDROID_SIGNING_KEY_STORE` / `FLET_ANDROID_SIGNING_KEY_ALIAS` if set) and sets the Flet `FLET_ANDROID_SIGNING_*` variables.
+2. It requires `FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD` in the environment. If the password or the keystore file is missing, it stops with a clear message before the build starts.
+3. After the build, the script runs `apksigner verify --print-certs` and prints the signer. It stops with an error if the APK is signed with the debug key.
+
+Set the password in your shell before the build (Git Bash, reading your local note file; nothing is printed):
+
+```
+export FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD="$(grep '^STORE_PASSWORD=' "$HOME/rentapp-keys/release-keystore.properties" | cut -d= -f2-)"
+python scripts/build_mobile.py
+```
+
+PowerShell example: `$env:FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD = "<password>"`, then `python scripts/build_mobile.py`.
+
+Verify an APK by hand (from `C:\Users\PREDATOR\Android\sdk\build-tools\36.0.0\` with `JAVA_HOME` set to JDK 21):
+
+```
+apksigner verify --print-certs apps/mobile/build/apk/rent-mobile.apk
+```
+
+The certificate SHA-256 must equal the value above.
+
+First install on a phone with the old debug-signed app:
+
+1. Uninstall the old "Rent" app. Android refuses the new APK over the old one because the signing key changed. The old app holds only diagnostic rows, so nothing important is lost.
+2. Install the new APK.
+3. Pair the phone in Phase 8.
+
+Keystore creation (only if you must recreate it on a new PC; use a new strong password, never reuse the old one in a document):
+
+```
+keytool -genkeypair -keystore %USERPROFILE%\rentapp-keys\rentapp-release.jks -alias rentapp -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=RentApp, O=RentApp, C=NP"
+```
 
 Backup step (outside the repository):
 
-1. Make a folder outside the repo, for example `%USERPROFILE%\rentapp-keys\`.
-2. Copy the file: `copy "%USERPROFILE%\.android\debug.keystore" "%USERPROFILE%\rentapp-keys\debug.keystore"`.
-3. Make a second copy on a USB drive or in a personal cloud folder that only you can open.
-4. Do not copy it into the project folder, and never commit it. `.gitignore` does not protect a file placed outside the repo, so keep it in a private location.
-5. Record the backup date and folder in `docs/APK_UPDATE_LOG.md` (not the passwords).
+1. Keep the folder `%USERPROFILE%\rentapp-keys\` outside the repo.
+2. Copy both `rentapp-release.jks` and `release-keystore.properties` to a USB drive and to a private cloud folder that only you can open.
+3. Do not commit them or place them in the project folder.
+4. Record the backup date and folder in `docs/APK_UPDATE_LOG.md` (not the passwords).
 
-Before Phase 8 pairing starts, replace this debug key with a fixed release keystore as planned in the Phase 7 handover notes.
+If the keystore is lost, no phone can take an in-place update. Each phone must uninstall the app, install it again, and pair again.
+
+The old Android debug key (`%USERPROFILE%\.android\debug.keystore`, alias `androiddebugkey`) is no longer used for phone APKs.
 
 ## Dev helper scripts
 
