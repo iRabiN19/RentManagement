@@ -289,4 +289,5 @@ Run all scripts from the repository root with `.venv` active.
 - It uses Ubuntu and Python 3.13.
 - It starts a MySQL 8.4 service container with database `rentdb_dev_test` and user `rentapp` (password is a test-only value in the workflow file).
 - It installs `requirements.txt` and runs `python -m pytest -q` (rentcore, backend and mobile tests).
-- The workflow was added in Phase 7. It has not run on GitHub yet.
+- The workflow was added in Phase 7. First run on GitHub (2026-12-29, commit `3b07434`) passed.
+- Remote: `origin` is `https://github.com/iRabiN19/RentManagement.git` (public). Local branch: `master`.

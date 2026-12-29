@@ -92,7 +92,7 @@ First run of `scripts/backup_drill.py` from the repository root with `.venv` act
 - File: `.github/workflows/ci.yml`. Runs on push to `master`, on pull requests, and by hand.
 - Setup: Ubuntu, Python 3.13, MySQL 8.4 service container with database `rentdb_dev_test` and user `rentapp`, then `pip install -r requirements.txt` and `python -m pytest -q`.
 - The backend tests take the test database name from `DB_NAME=rentdb_dev` plus `_test`, so the service creates `rentdb_dev_test` directly.
-- The workflow has only been syntax-checked on the PC. It has not run on GitHub yet, so no CI error has been met so far.
+- First real run on GitHub (2026-12-29, run 52449877595, commit `3b07434`): the `pytest` job passed. The MySQL 8.4 service, `rentdb_dev_test`, dependency install and `python -m pytest -q` all succeeded. Run time about 1 minute. No CI failure was met.
 
 ## Release keystore build result (2026-12-29)
 
