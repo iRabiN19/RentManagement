@@ -16,10 +16,12 @@ Fill this table from the script output:
 |---|---|
 | Build date | 2026-12-29 |
 | APK path | `apps/mobile/build/apk/rent-mobile.apk` |
-| Size (bytes / MiB) | 145,968,343 bytes (139.2 MiB) |
-| SHA-1 | `d574e7c38758093e8d499bfb8d5349f9cd031702` |
-| Build commit (App info card) | `641f86f` |
+| Size (bytes / MiB) | 145,968,347 bytes (139.2 MiB) |
+| SHA-1 | `b8416398ef95362357bbb83b8a2287b3a1b62b9e` |
+| Build commit (App info card) | `e810687` |
 | Signing key | Fixed release keystore (`CN=RentApp`) |
+
+Note: this APK is built from clean commit `e810687`. The emulator pre-check below was run on the earlier clean build `d574e7c3` (commit `641f86f`). Only tests and docs changed since then, so the app code in the APK is the same.
 
 ## Steps on each phone
 
