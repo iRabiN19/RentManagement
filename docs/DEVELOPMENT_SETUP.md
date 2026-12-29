@@ -251,7 +251,7 @@ The certificate SHA-256 must equal the value above.
 
 First install on a phone with the old debug-signed app:
 
-1. Uninstall the old "Rent" app. Android refuses the new APK over the old one because the signing key changed. The old app holds only diagnostic rows, so nothing important is lost.
+1. Uninstall the old "Rent" app. Android refuses the new APK over the old one because the signing key changed. The old app holds only diagnostic rows, so nothing important is lost. Since 2026-12-29 the app is named "GharBhada" on the phone (same package ID). It updates in place over the phase 7 release-signed app.
 2. Install the new APK.
 3. Pair the phone in Phase 8.
 

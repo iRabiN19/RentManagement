@@ -16,19 +16,19 @@ Fill this table from the script output:
 |---|---|
 | Build date | 2026-12-29 |
 | APK path | `apps/mobile/build/apk/rent-mobile.apk` |
-| Size (bytes / MiB) | 145,968,423 bytes (139.2 MiB) |
-| SHA-1 | `cf5c7accf20c2ab1f8596513e312ab7a5b19763f` |
-| Build commit (App info card) | `3d300f7` |
+| Size (bytes / MiB) | 145,844,783 bytes (139.1 MiB) |
+| SHA-1 | `0e9b9d863695cbfe2c04e240f841f4da54166802` |
+| Build commit (App info card) | `0f89393` |
 | Signing key | Fixed release keystore (`CN=RentApp`) |
 
-Note: this APK is built from clean commit `3d300f7`. It adds the SafeArea fix for the Android 16 status bar overlap. The emulator pre-check below was first run on the earlier clean build `d574e7c3` (commit `641f86f`), then again on `3d300f7` (SHA-1 `cf5c7acc…`). The `3d300f7` run is the current result in the table.
+Note: this APK is built from clean commit `0f89393`. The app is now named **GharBhada / घरभाडा** (same package ID `np.rentapp.rent_mobile`). It adds the house logo, the splash and boot screen, the skeleton loading screen, and keeps the SafeArea fix for the Android 16 status bar overlap. The emulator pre-check was run on earlier builds and again on `0f89393` (SHA-1 `0e9b9d86…`); the `0f89393` run is the current result in the table.
 
 ## Steps on each phone
 
-1. If the phone has an older "Rent" app from Phase 7 (signed with the debug key), uninstall it first. Settings -> Apps -> Rent -> Uninstall. The new APK cannot install over it because the signing key changed. The old app holds only diagnostic rows.
+1. If the phone has an older "Rent" app from Phase 7 (signed with the debug key), uninstall it first. Settings -> Apps -> Rent -> Uninstall. The new APK cannot install over it because the signing key changed. The old app holds only diagnostic rows. The release-signed app from Phase 7 is named "GharBhada" and updates in place.
 2. Copy the APK to the phone, or run `adb install apps/mobile/build/apk/rent-mobile.apk`.
 3. Open the file and install it. Allow install from this source if Android asks.
-4. Open the app "Rent". The welcome screen must show in Nepali.
+4. Open the app "GharBhada". The splash screen shows the house logo on a cream background. The welcome screen must show in Nepali (घरभाडा).
 5. Tap "Language" and check that the text changes to English. Tap again for Nepali.
 6. Tap "Run device checks", then "Run checks".
 7. Read all six cards and write the result in the tables below.
@@ -52,7 +52,7 @@ On this PC: Android Studio 2026.2.3.7 is installed. The emulator and `system-ima
 Run the pre-check:
 
 1. Install the APK: `C:\Users\PREDATOR\Android\sdk\platform-tools\adb.exe install -r apps/mobile/build/apk/rent-mobile.apk` (or drag the APK file onto the emulator window).
-2. Open "Rent". Check Nepali and the language switch.
+2. Open "GharBhada". Check the splash and skeleton loading screen, then Nepali and the language switch.
 3. Tap "Run device checks", then "Run checks". Read the six cards.
 4. Close the app fully, reopen it, and check that the SQLite diag rows went up by one.
 5. Tap the emulator's airplane mode button and open the app again. The screens must still open.
@@ -62,8 +62,8 @@ What the emulator cannot prove: the Nepali font result (the emulator has its own
 | Emulator check | Result |
 |---|---|
 | Date and AVD name | 2026-12-29, `rentapp_test` (Pixel 6, Android 16, API 36, headless, software GPU) |
-| Install result | `adb install -r` -> Success (latest APK, `3d300f7`, SHA-1 `cf5c7acc…`) |
-| App info detail (`device=... commit=...`) | OK. `device=Google sdk_gphone64_x86_64 Android 16 (API 36)`, `platform=android python=3.14.11 app=0.1.0 commit=3d300f7`, `data=/data/user/0/np.rentapp.rent_mobile/files/rentapp` |
+| Install result | `adb install -r` -> Success (latest APK, `0f89393`, SHA-1 `0e9b9d86…`) |
+| App info detail (`device=... commit=...`) | OK. `device=Google sdk_gphone64_x86_64 Android 16 (API 36)`, `platform=android python=3.14.11 app=0.1.0 commit=0f89393`, `data=/data/user/0/np.rentapp.rent_mobile/files/rentapp` |
 | SQLite rows before / after reopen | 1 before, 2 after full close and reopen (OK, on `641f86f`); `3d300f7` run shows `diag rows: 2` on the second run |
 | Token storage (fallback) | OK. `app-private file (fallback: SecureStorage missing) · RISK: not protected by OS keystore` |
 | rentcore | OK. `ne=रु. 10,550 en=Rs 10,550` |
@@ -74,7 +74,8 @@ What the emulator cannot prove: the Nepali font result (the emulator has its own
 Emulator notes:
 - Welcome screen starts in Nepali. The language switch changes all text to English; a full close and reopen starts in Nepali again.
 - Status bar overlap on Android 16 (API 36), found on 2026-12-29 with the `641f86f` build: the clock covered the "Rent" and "Device checks" titles, and the status icons covered the "Back" button.
-- Fix (2026-12-29, commit `3d300f7`, APK SHA-1 `cf5c7acc…`): both views are wrapped in `ft.SafeArea`. The latest APK was installed on `rentapp_test` (Android 16, API 36): `adb install -r` gave Success; the titles sit below the status bar; the "Back" button is fully visible and returns to the welcome screen; "Run checks" shows all six cards (App info OK, SQLite OK `diag rows: 2`, token storage OK, rentcore OK, QR scanner INFO, Nepali font INFO with no boxes); App info shows `commit=3d300f7`. The fix is checked on the emulator only; check it on the real phones.
+- Fix (2026-12-29, commit `3d300f7`, APK SHA-1 `cf5c7acc…`): both views are wrapped in `ft.SafeArea`. Retested on `rentapp_test`: the titles sit below the status bar and the "Back" button is fully visible and returns to the welcome screen. The fix is checked on the emulator only; check it on the real phones.
+- Rename and loading screens (2026-12-29, commit `0f89393`, APK SHA-1 `0e9b9d86…`), checked on `rentapp_test`: the app label on the launcher is "GharBhada" with the teal house icon; the splash shows the house logo with घ on a cream background; the boot screen shows a teal spinner and "Starting GharBhada..."; the in-app skeleton (grey placeholder blocks) shows before the welcome screen; the welcome title is घरभाडा in Nepali and GharBhada in English; "Run checks" shows all six cards with App info `commit=0f89393`.
 - The emulator ran without a window, so Wi-Fi was off; airplane mode was set with `adb shell cmd connectivity airplane-mode enable`.
 
 ## Results per phone
