@@ -3,6 +3,7 @@
 import flet as ft
 
 from src.labels import label
+from src.storage import write_language
 from src.version import APP_VERSION
 
 
@@ -11,6 +12,8 @@ def build_welcome_view(page, state, show) -> ft.Control:
 
     def toggle_lang(e):
         state["lang"] = "en" if state["lang"] == "ne" else "ne"
+        if state.get("data_dir"):
+            write_language(state["data_dir"], state["lang"])
         show()
 
     def go_checks(e):

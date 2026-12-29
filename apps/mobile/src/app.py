@@ -5,7 +5,7 @@ import asyncio
 import flet as ft
 
 from src.labels import label
-from src.storage import get_data_dir
+from src.storage import get_data_dir, read_language
 from src.views.diagnostics_view import build_diagnostics_view
 from src.views.skeleton_view import build_skeleton_view
 from src.views.welcome_view import build_welcome_view
@@ -38,7 +38,9 @@ def main(page: ft.Page) -> None:
 
     async def start() -> None:
         try:
-            await get_data_dir()
+            data_dir = await get_data_dir()
+            state["data_dir"] = data_dir
+            state["lang"] = read_language(data_dir)
         except Exception:
             pass
         await asyncio.sleep(BOOT_HOLD_SECONDS)

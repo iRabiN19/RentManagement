@@ -17,9 +17,10 @@ from src.checks import (
     run_sqlite_check,
 )
 from src.labels import EN, NE, label
-from src.storage import db_path
+from src.storage import db_path, read_language, write_language
 from src.version import APP_VERSION
 from src.views.diagnostics_view import _card
+from src.views.welcome_view import build_welcome_view
 
 STATUSES = ("ok", "failed", "info")
 MOBILE = Path(__file__).resolve().parents[1]
@@ -159,6 +160,39 @@ def test_startup_shows_skeleton_then_welcome(monkeypatch):
     _run_tasks(page)
     assert page.controls[0].content.key != "skeleton_view"
     assert page.title == "घरभाडा"
+
+
+def test_language_defaults_to_nepali_and_round_trips(tmp_path):
+    data_dir = str(tmp_path)
+    assert read_language(data_dir) == "ne"
+    write_language(data_dir, "en")
+    assert read_language(data_dir) == "en"
+    write_language(data_dir, "fr")
+    assert read_language(data_dir) == "en"
+
+
+def test_language_toggle_saves_choice(tmp_path):
+    state = {"lang": "ne", "view": "welcome", "data_dir": str(tmp_path)}
+    view = build_welcome_view(_FakePage(), state, lambda: None)
+    switch = view.controls[3].controls[1]
+    switch.on_change(None)
+    assert state["lang"] == "en"
+    assert read_language(str(tmp_path)) == "en"
+
+
+def test_startup_loads_saved_language(monkeypatch, tmp_path):
+    data_dir = str(tmp_path)
+    write_language(data_dir, "en")
+
+    async def _data_dir():
+        return data_dir
+
+    monkeypatch.setattr(app_module, "get_data_dir", _data_dir)
+    monkeypatch.setattr(app_module, "BOOT_HOLD_SECONDS", 0)
+    page = _FakePage()
+    main(page)
+    _run_tasks(page)
+    assert page.title == "GharBhada"
 
 
 def test_app_icon_and_splash_assets_exist():

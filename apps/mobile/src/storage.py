@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import flet as ft
+
+LANGUAGES = ("ne", "en")
 
 
 async def get_data_dir() -> str:
@@ -16,6 +19,31 @@ async def get_data_dir() -> str:
 
 def db_path(data_dir: str) -> str:
     return str(Path(data_dir) / "rentapp_local.db")
+
+
+def _settings_file(data_dir: str) -> Path:
+    return Path(data_dir) / "settings.json"
+
+
+def read_language(data_dir: str) -> str:
+    """Return the saved language, or Nepali when nothing valid is saved."""
+    try:
+        data = json.loads(_settings_file(data_dir).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "ne"
+    lang = data.get("language") if isinstance(data, dict) else None
+    return lang if lang in LANGUAGES else "ne"
+
+
+def write_language(data_dir: str, lang: str) -> None:
+    if lang not in LANGUAGES:
+        return
+    try:
+        _settings_file(data_dir).write_text(
+            json.dumps({"language": lang}), encoding="utf-8"
+        )
+    except OSError:
+        pass
 
 
 # Fallback for the device token (Phase 8): Flet 1.2.2 has no SecureStorage, so
