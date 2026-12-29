@@ -21,6 +21,7 @@ Exact errors met while setting up or running the project, with their fixes.
 | Window shows `Cannot reach the server. Start the backend, then press Retry.` | The API is not running, or it is on another address or port. | Start the API in terminal 1 (`cd backend`, then `python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000`), then press Retry. In development also set `RENTAPP_EXTERNAL_BACKEND=1`. | 6 |
 | `RuntimeError: Cannot start the backend inside the app. In development, run the backend separately and set RENTAPP_EXTERNAL_BACKEND=1.` | The desktop app tried to start its own backend thread but could not import the backend package (for example, it was moved or started without `RENTAPP_EXTERNAL_BACKEND=1`). | In development start the backend in its own terminal and run the desktop with `$env:RENTAPP_EXTERNAL_BACKEND="1"`. The in-process start is only for the packaged app (Phase 17). | 6 |
 | `pydantic_core._pydantic_core.ValidationError` when importing `app.main` | A required setting is missing from `backend/.env`, or the command was run from the repository root instead of `backend/`. | Run Uvicorn from `backend/` and check that `backend/.env` has `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`. | 5 |
+| `Backup failed: mysqldump: Got error: 2004: Can't create TCP/IP socket (10106) when trying to connect` | A child process started with an environment dict that lacked the Windows system variables (for example `SystemRoot`). | Pass a copy of `os.environ` with only the needed override, for example `{**os.environ, "DB_NAME": drill_db}`. | 7 |
 
 ## Phase 7 build notes
 
@@ -74,3 +75,21 @@ Rebuild with `scripts/build_mobile.py` after the device model was added to the A
 - SHA-1: 3b144e67ee9212dd4b55e02e8de2f92de097b183.
 - Checked in the APK: `assets/app.zip` holds `assets/fonts/NotoSansDevanagari-Regular.ttf`, and the compiled `src/checks.pyc` and `src/views/diagnostics_view.pyc` contain the device-model code.
 - On-phone check of the device model line and the font card is awaiting owner confirmation.
+
+## Backup drill result (2026-12-29)
+
+First run of `scripts/backup_drill.py` from the repository root with `.venv` active.
+
+- Command: `python scripts/backup_drill.py`.
+- Target database: `rentdb_dev_test` (derived from `DB_NAME=rentdb_dev` plus `_test`). `rentdb` and `rentdb_dev` are never touched.
+- Steps that passed: migrate test database, insert marker row `Drill Marker ...`, `backup_dev.py` wrote a 11,600-byte SQL file, delete the marker row, `restore_dev.py` restored the file, marker row found again.
+- Result: printed `BACKUP DRILL OK`, exit code 0.
+- Cleanup: the marker row was deleted and the drill backup file was removed. 0 drill rows were left in `rentdb_dev_test`.
+- First attempt failed with the `mysqldump ... 2004` socket error in the table above; fixed in the script.
+
+## CI workflow (Phase 7)
+
+- File: `.github/workflows/ci.yml`. Runs on push to `master`, on pull requests, and by hand.
+- Setup: Ubuntu, Python 3.13, MySQL 8.4 service container with database `rentdb_dev_test` and user `rentapp`, then `pip install -r requirements.txt` and `python -m pytest -q`.
+- The backend tests take the test database name from `DB_NAME=rentdb_dev` plus `_test`, so the service creates `rentdb_dev_test` directly.
+- The workflow has only been syntax-checked on the PC. It has not run on GitHub yet, so no CI error has been met so far.

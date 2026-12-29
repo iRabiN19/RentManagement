@@ -232,3 +232,24 @@ Backup step (outside the repository):
 5. Record the backup date and folder in `docs/APK_UPDATE_LOG.md` (not the passwords).
 
 Before Phase 8 pairing starts, replace this debug key with a fixed release keystore as planned in the Phase 7 handover notes.
+
+## Dev helper scripts
+
+Run all scripts from the repository root with `.venv` active.
+
+| Script | Command | What it does |
+|---|---|---|
+| `scripts/build_mobile.py` | `python scripts/build_mobile.py` | Builds the APK in one command and prints its path, size and SHA-1. |
+| `scripts/reset_dev.py` | `python scripts/reset_dev.py` | Clears `pairing_codes`, `user_sessions` and `devices` in a `_dev` or `_test` database for Phase 8 tests. Keeps users, settings, master data and the TLS certificate. Refuses other databases. Restart the backend after a reset. |
+| `scripts/backup_drill.py` | `python scripts/backup_drill.py` | Proves backup and restore work. It uses the test database (`rentdb_dev_test`), inserts a marker row, backs up, deletes the row, restores, checks the row is back, then cleans up. Prints `BACKUP DRILL OK`. |
+| `scripts/backup_dev.py` | `python scripts/backup_dev.py` | Saves a SQL file of the dev or test database into `backups/dev/`. |
+| `scripts/restore_dev.py` | `python scripts/restore_dev.py <file.sql>` | Restores a backup file into a `_dev` or `_test` database. |
+
+## Continuous integration (GitHub Actions)
+
+`.github/workflows/ci.yml` runs the full test suite on GitHub when you push to `master`, open or update a pull request, or start it by hand.
+
+- It uses Ubuntu and Python 3.13.
+- It starts a MySQL 8.4 service container with database `rentdb_dev_test` and user `rentapp` (password is a test-only value in the workflow file).
+- It installs `requirements.txt` and runs `python -m pytest -q` (rentcore, backend and mobile tests).
+- The workflow was added in Phase 7. It has not run on GitHub yet.
