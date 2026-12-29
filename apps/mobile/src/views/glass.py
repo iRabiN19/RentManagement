@@ -17,6 +17,8 @@ def glass_background(content: ft.Control) -> ft.Control:
     """Soft teal and cream gradient behind the glass panels."""
     return ft.Container(
         expand=True,
+        width=float("inf"),
+        alignment=ft.Alignment.TOP_CENTER,
         padding=ft.Padding.all(16),
         gradient=ft.LinearGradient(
             begin=ft.Alignment.TOP_LEFT,
