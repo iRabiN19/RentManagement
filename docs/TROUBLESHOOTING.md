@@ -119,3 +119,15 @@ Rebuild from the clean working tree at commit `76a3476`.
 - SHA-1: e4de71afef8fc424b71846d8cce3981a9421e168.
 - Signer check (`apksigner verify --print-certs`): `CN=RentApp, O=RentApp, C=NP`, certificate SHA-256 `c1e1b9107f68174bdb112cf8a680a71c145e414722819469b5db7a5ff5301d62`.
 - On-phone install and the device model line are awaiting owner confirmation. Phones with the old debug-signed app must uninstall it once first.
+
+## Phase 7 rebuild result (2026-12-29, commit 7eece32 in App info)
+
+Rebuild from the clean working tree at commit `7eece32`.
+
+- Command: `python scripts/build_mobile.py` with `FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD` set.
+- Result: build exited with code 0, about 1.5 minutes.
+- Build commit in `build_info.py`: `7eece32` (no `-dirty` suffix).
+- APK: apps/mobile/build/apk/rent-mobile.apk (145,971,683 bytes, 139.2 MiB).
+- SHA-1: e862517181ac588b44d0b0750146dafb0a35e26e.
+- Signer check: `CN=RentApp, O=RentApp, C=NP`, certificate SHA-256 `c1e1b9107f68174bdb112cf8a680a71c145e414722819469b5db7a5ff5301d62`.
+- On-phone install and the App info device line are awaiting owner confirmation.
