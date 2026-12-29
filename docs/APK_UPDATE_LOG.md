@@ -9,7 +9,8 @@ One row for each APK built for the phones. Update the "Phones received" column w
 
 | Date | Phase | Version | SHA-1 | Size (bytes) | Phones received | Notes |
 |---|---|---|---|---|---|---|
-| 2026-12-29 | 7 | 0.1.0 | `d574e7c38758093e8d499bfb8d5349f9cd031702` | 145,968,343 | None yet (awaiting owner) | Latest build: clean working tree at `641f86f`, App info shows `commit=641f86f`; `allowBackup=false`, tests kept out of the APK; signed with the release keystore (`CN=RentApp`, SHA-256 `c1e1b910…`). Phones must uninstall the old debug-signed app first |
+| 2026-12-29 | 7 | 0.1.0 | `d28a7e5965108c2e93498ebf6b36aa3ede73e788` | 145,968,439 | None yet (awaiting owner) | Latest build: clean working tree at `8e88f08`, App info shows `commit=8e88f08`; `allowBackup=false`, tests kept out of the APK; signed with the release keystore (`CN=RentApp`, SHA-256 `c1e1b910…`). Phones must uninstall the old debug-signed app first |
+| 2026-12-29 | 7 | 0.1.0 | `d574e7c38758093e8d499bfb8d5349f9cd031702` | 145,968,343 | None | Superseded. Shows build commit `641f86f` |
 | 2026-12-29 | 7 | 0.1.0 | `1ed17e031e8886c4e6bb057d3a0c7afc0749e3e3` | 145,971,631 | None | Superseded. Shows build commit `adcbf45` |
 | 2026-12-29 | 7 | 0.1.0 | `e862517181ac588b44d0b0750146dafb0a35e26e` | 145,971,683 | None | Superseded. Shows build commit `7eece32` |
 | 2026-12-29 | 7 | 0.1.0 | `e4de71afef8fc424b71846d8cce3981a9421e168` | 145,971,443 | None | Superseded. Shows build commit `76a3476` |
