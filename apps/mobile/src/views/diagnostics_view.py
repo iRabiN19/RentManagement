@@ -12,6 +12,7 @@ from src.checks import (
 from src.labels import FONT_SAMPLE, MONTHS_NE, label
 from src.storage import get_data_dir
 from src.version import APP_VERSION
+from src.views.glass import glass_panel
 
 _STATUS_COLORS = {
     "ok": ft.Colors.GREEN,
@@ -21,27 +22,26 @@ _STATUS_COLORS = {
 
 
 def _card(lang: str, key: str, status: str, *body: ft.Control) -> ft.Control:
-    return ft.Card(
-        content=ft.Container(
-            content=ft.Column(
-                [
-                    ft.Row(
-                        [
-                            ft.Text(label(lang, key), weight=ft.FontWeight.BOLD),
-                            ft.Text(
-                                label(lang, f"status.{status}"),
-                                color=_STATUS_COLORS[status],
-                                weight=ft.FontWeight.BOLD,
-                            ),
-                        ],
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    ),
-                    *body,
-                ],
-                spacing=4,
-            ),
-            padding=10,
-        )
+    return glass_panel(
+        ft.Column(
+            [
+                ft.Row(
+                    [
+                        ft.Text(label(lang, key), weight=ft.FontWeight.BOLD),
+                        ft.Text(
+                            label(lang, f"status.{status}"),
+                            color=_STATUS_COLORS[status],
+                            weight=ft.FontWeight.BOLD,
+                        ),
+                    ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                ),
+                *body,
+            ],
+            spacing=4,
+        ),
+        radius=20,
+        padding=12,
     )
 
 

@@ -5,7 +5,10 @@ import flet as ft
 
 def _bar(width: int | None, height: int, radius: int = 12) -> ft.Control:
     block = ft.Container(
-        width=width, height=height, border_radius=radius, bgcolor=ft.Colors.GREY_300
+        width=width,
+        height=height,
+        border_radius=radius,
+        bgcolor=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
     )
     if width is None:
         # A Row lets the bar take the full column width.

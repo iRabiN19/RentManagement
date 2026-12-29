@@ -7,6 +7,7 @@ import flet as ft
 from src.labels import label
 from src.storage import get_data_dir, read_language
 from src.views.diagnostics_view import build_diagnostics_view
+from src.views.glass import glass_background
 from src.views.skeleton_view import build_skeleton_view
 from src.views.welcome_view import build_welcome_view
 
@@ -25,7 +26,9 @@ def main(page: ft.Page) -> None:
     def set_root(view: ft.Control) -> None:
         page.controls.clear()
         # Keep titles and the Back button clear of the status bar and cutouts.
-        page.add(ft.SafeArea(content=view, expand=True))
+        page.add(
+            ft.SafeArea(content=glass_background(view), expand=True)
+        )
         page.update()
 
     def show() -> None:

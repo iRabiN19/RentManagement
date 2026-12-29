@@ -64,8 +64,26 @@ def _all_results(tmp_path):
 
 
 def _texts(card):
-    row = card.content.content.controls[0]
+    row = card.content.controls[0]
     return [control.value for control in row.controls]
+
+
+def _root_view(page):
+    """Unwrap SafeArea -> gradient container -> view."""
+    safe_area = page.controls[0]
+    assert isinstance(safe_area, ft.SafeArea)
+    return safe_area.content.content
+
+
+def _find_switch(control):
+    if isinstance(control, ft.Switch):
+        return control
+    for child in getattr(control, "controls", None) or []:
+        found = _find_switch(child)
+        if found:
+            return found
+    content = getattr(control, "content", None)
+    return _find_switch(content) if content is not None else None
 
 
 def test_check_results_have_title_key_and_status_label(tmp_path):
@@ -143,7 +161,9 @@ def test_app_registers_bundled_font():
 def test_root_wraps_view_in_safe_area():
     page = _FakePage()
     main(page)
-    assert isinstance(page.controls[0], ft.SafeArea)
+    safe_area = page.controls[0]
+    assert isinstance(safe_area, ft.SafeArea)
+    assert safe_area.content.gradient is not None
     for task in page.tasks:
         task.close()
 
@@ -156,9 +176,9 @@ def test_startup_shows_skeleton_then_welcome(monkeypatch):
     monkeypatch.setattr(app_module, "BOOT_HOLD_SECONDS", 0)
     page = _FakePage()
     main(page)
-    assert page.controls[0].content.key == "skeleton_view"
+    assert _root_view(page).key == "skeleton_view"
     _run_tasks(page)
-    assert page.controls[0].content.key != "skeleton_view"
+    assert _root_view(page).key != "skeleton_view"
     assert page.title == "घरभाडा"
 
 
@@ -174,7 +194,7 @@ def test_language_defaults_to_nepali_and_round_trips(tmp_path):
 def test_language_toggle_saves_choice(tmp_path):
     state = {"lang": "ne", "view": "welcome", "data_dir": str(tmp_path)}
     view = build_welcome_view(_FakePage(), state, lambda: None)
-    switch = view.controls[3].controls[1]
+    switch = _find_switch(view)
     switch.on_change(None)
     assert state["lang"] == "en"
     assert read_language(str(tmp_path)) == "en"
