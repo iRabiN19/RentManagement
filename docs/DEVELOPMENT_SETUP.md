@@ -272,6 +272,28 @@ If the keystore is lost, no phone can take an in-place update. Each phone must u
 
 The old Android debug key (`%USERPROFILE%\.android\debug.keystore`, alias `androiddebugkey`) is no longer used for phone APKs.
 
+## Firewall rule for phone pairing (Phase 8)
+
+A phone on the same Wi-Fi reaches the PC server on TCP port 8443. Windows Firewall blocks this by default. Add an inbound rule once per PC (run as Administrator):
+
+```powershell
+netsh advfirewall firewall add rule name="RentApp PC Server (8443)" dir=in action=allow protocol=TCP localport=8443 profile=private,public
+```
+
+Check it exists:
+
+```powershell
+netsh advfirewall firewall show rule name="RentApp PC Server (8443)"
+```
+
+Remove it (if needed):
+
+```powershell
+netsh advfirewall firewall delete rule name="RentApp PC Server (8443)"
+```
+
+The rule is documented here and recorded as D-43. The server only runs while the app runs and requires pairing or login, so opening 8443 is safe.
+
 ## Dev helper scripts
 
 Run all scripts from the repository root with `.venv` active.
