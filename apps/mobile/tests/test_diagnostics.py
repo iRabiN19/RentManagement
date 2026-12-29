@@ -1,10 +1,12 @@
 """Tests for the mobile diagnostics labels and cards."""
 
+import asyncio
 import tomllib
 from pathlib import Path
 
 import flet as ft
 
+from src import app as app_module
 from src import local_db
 from src.app import main
 from src.checks import (
@@ -31,12 +33,22 @@ class _FakePage:
         self.theme = None
         self.title = None
         self.controls = []
+        self.tasks = []
 
     def add(self, *controls):
         self.controls.extend(controls)
 
     def update(self):
         pass
+
+    def run_task(self, handler):
+        self.tasks.append(handler())
+
+
+def _run_tasks(page):
+    for coro in page.tasks:
+        asyncio.run(coro)
+    page.tasks.clear()
 
 
 def _all_results(tmp_path):
@@ -123,12 +135,37 @@ def test_app_registers_bundled_font():
     assert page.fonts == {"NotoSansDevanagari": "fonts/NotoSansDevanagari-Regular.ttf"}
     assert (MOBILE / "assets" / page.fonts["NotoSansDevanagari"]).is_file()
     assert page.theme.font_family == "NotoSansDevanagari"
+    for task in page.tasks:
+        task.close()
 
 
 def test_root_wraps_view_in_safe_area():
     page = _FakePage()
     main(page)
     assert isinstance(page.controls[0], ft.SafeArea)
+    for task in page.tasks:
+        task.close()
+
+
+def test_startup_shows_skeleton_then_welcome(monkeypatch):
+    async def _no_data_dir():
+        return str(MOBILE)
+
+    monkeypatch.setattr(app_module, "get_data_dir", _no_data_dir)
+    monkeypatch.setattr(app_module, "BOOT_HOLD_SECONDS", 0)
+    page = _FakePage()
+    main(page)
+    assert page.controls[0].content.key == "skeleton_view"
+    _run_tasks(page)
+    assert page.controls[0].content.key != "skeleton_view"
+    assert page.title == "घरभाडा"
+
+
+def test_app_icon_and_splash_assets_exist():
+    for name in ("icon.png", "splash.png"):
+        path = MOBILE / "assets" / name
+        assert path.is_file(), name
+        assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", name
 
 
 def test_font_card_keys_exist_in_both_languages():

@@ -1,28 +1,48 @@
-"""App entry: route between welcome and diagnostics views."""
+"""App entry: skeleton while starting, then route between welcome and diagnostics."""
+
+import asyncio
 
 import flet as ft
 
 from src.labels import label
+from src.storage import get_data_dir
 from src.views.diagnostics_view import build_diagnostics_view
+from src.views.skeleton_view import build_skeleton_view
 from src.views.welcome_view import build_welcome_view
+
+# Short hold so the skeleton does not just flash on fast devices.
+BOOT_HOLD_SECONDS = 0.4
 
 
 def main(page: ft.Page) -> None:
     # Bundled Devanagari font so Nepali text does not show as boxes.
     page.fonts = {"NotoSansDevanagari": "fonts/NotoSansDevanagari-Regular.ttf"}
     page.theme = ft.Theme(font_family="NotoSansDevanagari")
+    page.title = label("ne", "welcome.title")
 
     state = {"lang": "ne", "view": "welcome"}
 
-    def show() -> None:
-        page.title = label(state["lang"], "welcome.title")
+    def set_root(view: ft.Control) -> None:
         page.controls.clear()
-        if state["view"] == "diagnostics":
-            view = build_diagnostics_view(page, state, show)
-        else:
-            view = build_welcome_view(page, state, show)
         # Keep titles and the Back button clear of the status bar and cutouts.
         page.add(ft.SafeArea(content=view, expand=True))
         page.update()
 
-    show()
+    def show() -> None:
+        page.title = label(state["lang"], "welcome.title")
+        if state["view"] == "diagnostics":
+            view = build_diagnostics_view(page, state, show)
+        else:
+            view = build_welcome_view(page, state, show)
+        set_root(view)
+
+    async def start() -> None:
+        try:
+            await get_data_dir()
+        except Exception:
+            pass
+        await asyncio.sleep(BOOT_HOLD_SECONDS)
+        show()
+
+    set_root(build_skeleton_view())
+    page.run_task(start)

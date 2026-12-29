@@ -9,8 +9,21 @@ dependencies = [
 
 [tool.flet]
 org = "np.rentapp"
-product = "Rent"
-company = "RentApp"
+product = "GharBhada"
+company = "GharBhada"
+
+# Brand colours and loading screens shown before the app's first frame.
+[tool.flet.splash]
+color = "#F6F3EC"
+dark_color = "#0B3B38"
+
+[tool.flet.boot_screen.flet]
+theme_mode = "light"
+bgcolor_light = "#F6F3EC"
+spinner_color_light = "#0F766E"
+spinner_size = 36
+prepare_message = "Preparing GharBhada..."
+startup_message = "Starting GharBhada..."
 
 [tool.flet.app]
 path = "."
@@ -19,6 +32,7 @@ exclude = ["tests"]
 
 [tool.flet.android]
 min_sdk_version = 29
+adaptive_icon_background = "#0F766E"
 
 # Do not let Android backup copy the app-private token file off the phone.
 [tool.flet.android.manifest_application]

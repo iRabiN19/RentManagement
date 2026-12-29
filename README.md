@@ -1,4 +1,4 @@
-# RentApp
+# GharBhada
 
 A rent management application for a landlord in Nepal. It tracks properties, units, tenants, agreements, monthly rent and utility charges, payments, receipts, dues and reports. It runs as a Windows desktop app and as an Android phone app, with Nepali and English text and BS/AD dates.
 

@@ -1,7 +1,7 @@
 """Labels for the mobile welcome and diagnostics screens."""
 
 EN = {
-    "welcome.title": "Rent",
+    "welcome.title": "GharBhada",
     "welcome.status": "Not connected to the PC yet",
     "welcome.note": "Mobile pairing is added in Phase 8.",
     "welcome.toggle": "Language",
@@ -22,7 +22,7 @@ EN = {
 }
 
 NE = {
-    "welcome.title": "भाडा",
+    "welcome.title": "घरभाडा",
     "welcome.status": "अहिलेसम्म कम्प्युटरसँग जोडिएको छैन",
     "welcome.note": "मोबाइल जोड्ने काम चरण ८ मा थपिन्छ।",
     "welcome.toggle": "भाषा",
