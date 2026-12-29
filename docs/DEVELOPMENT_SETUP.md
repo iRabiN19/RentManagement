@@ -212,6 +212,8 @@ This runs `prepare_mobile.py`, sets `JAVA_HOME` (JDK 21) and `ANDROID_HOME` (And
 
 min SDK is 29 (Android 10). Lower only for an older real phone (decision D-23).
 
+Android backup is off: `apps/mobile/pyproject.toml` sets `allowBackup = false` under `[tool.flet.android.manifest_application]`. Flet writes `android:allowBackup="false"` into the app manifest (D-14 token-storage fallback). This stops Android cloud backups from copying the app-private token file off the phone. On Android 12 and newer, phone-to-phone transfer is controlled by the system separately; the file stays app-private and is readable only by the app. To verify a built APK: run `aapt dump xmltree apps/mobile/build/apk/rent-mobile.apk AndroidManifest.xml` (Android build-tools) and look for `android:allowBackup=false`.
+
 ### APK signing key (fixed release keystore)
 
 Since the Phase 8 preparation, `scripts/build_mobile.py` signs the APK with a fixed release keystore, not the Android debug key. The same key must be used for every future APK so phones can update in place and keep pairing data and local data.

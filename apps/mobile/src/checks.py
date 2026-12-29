@@ -55,6 +55,12 @@ def run_sqlite_check(data_dir: str) -> dict:
             count = conn.execute(
                 "SELECT COUNT(*) FROM meta WHERE key LIKE 'diag_%'"
             ).fetchone()[0]
+            # Remove older diag rows after counting; keep only this run's marker.
+            with conn:
+                conn.execute(
+                    "DELETE FROM meta WHERE key LIKE 'diag_%' AND key != ?",
+                    (marker,),
+                )
         status = "ok" if value is not None else "failed"
         return _result("check.sqlite", status, f"{path} · diag rows: {count}")
     except Exception as exc:

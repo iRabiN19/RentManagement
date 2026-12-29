@@ -16,9 +16,9 @@ Fill this table from the script output:
 |---|---|
 | Build date | 2026-12-29 |
 | APK path | `apps/mobile/build/apk/rent-mobile.apk` |
-| Size (bytes / MiB) | 145,971,439 bytes (139.2 MiB) |
-| SHA-1 | `8e211f992c2c644fcde5c09ee438895b0224da26` |
-| Build commit (App info card) | `1b6f4ee-dirty` |
+| Size (bytes / MiB) | 145,971,631 bytes (139.2 MiB) |
+| SHA-1 | `1ed17e031e8886c4e6bb057d3a0c7afc0749e3e3` |
+| Build commit (App info card) | `adcbf45` |
 | Signing key | Fixed release keystore (`CN=RentApp`) |
 
 ## Steps on each phone
