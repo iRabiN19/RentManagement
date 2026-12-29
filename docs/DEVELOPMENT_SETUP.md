@@ -300,7 +300,8 @@ Run all scripts from the repository root with `.venv` active.
 
 | Script | Command | What it does |
 |---|---|---|
-| `scripts/build_mobile.py` | `python scripts/build_mobile.py` | Builds the APK in one command and prints its path, size and SHA-1. |
+| `scripts/build_mobile.py` | `python scripts/build_mobile.py` | Builds the APK in one command and prints its path, size and SHA-1. Runs `pairing_smoke.py` at the end (best effort). |
+| `scripts/pairing_smoke.py` | `python scripts/pairing_smoke.py` | Pairing smoke test for the APK (install, type code, confirm device, revoke, confirm rejection). Skips when no device is connected. |
 | `scripts/reset_dev.py` | `python scripts/reset_dev.py` | Clears `pairing_codes`, `user_sessions` and `devices` in a `_dev` or `_test` database for Phase 8 tests. Keeps users, settings, master data and the TLS certificate. Refuses other databases. Restart the backend after a reset. |
 | `scripts/backup_drill.py` | `python scripts/backup_drill.py` | Proves backup and restore work. It uses the test database (`rentdb_dev_test`), inserts a marker row, backs up, deletes the row, restores, checks the row is back, then cleans up. Prints `BACKUP DRILL OK`. |
 | `scripts/backup_dev.py` | `python scripts/backup_dev.py` | Saves a SQL file of the dev or test database into `backups/dev/`. |
