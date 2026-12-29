@@ -21,7 +21,7 @@ Fill this table from the script output:
 | Build commit (App info card) | `3d300f7` |
 | Signing key | Fixed release keystore (`CN=RentApp`) |
 
-Note: this APK is built from clean commit `3d300f7`. It adds the SafeArea fix for the Android 16 status bar overlap. The emulator pre-check below was run on the earlier clean build `d574e7c3` (commit `641f86f`); the status bar fix was tested again on `3d300f7` (see the emulator notes).
+Note: this APK is built from clean commit `3d300f7`. It adds the SafeArea fix for the Android 16 status bar overlap. The emulator pre-check below was first run on the earlier clean build `d574e7c3` (commit `641f86f`), then again on `3d300f7` (SHA-1 `cf5c7acc…`). The `3d300f7` run is the current result in the table.
 
 ## Steps on each phone
 
@@ -62,9 +62,9 @@ What the emulator cannot prove: the Nepali font result (the emulator has its own
 | Emulator check | Result |
 |---|---|
 | Date and AVD name | 2026-12-29, `rentapp_test` (Pixel 6, Android 16, API 36, headless, software GPU) |
-| Install result | `adb install -r` -> Success |
-| App info detail (`device=... commit=...`) | OK. `device=Google sdk_gphone64_x86_64 Android 16 (API 36)`, `platform=android python=3.14.11 app=0.1.0 commit=641f86f`, `data=/data/user/0/np.rentapp.rent_mobile/files/rentapp` |
-| SQLite rows before / after reopen | 1 before, 2 after full close and reopen (OK) |
+| Install result | `adb install -r` -> Success (latest APK, `3d300f7`, SHA-1 `cf5c7acc…`) |
+| App info detail (`device=... commit=...`) | OK. `device=Google sdk_gphone64_x86_64 Android 16 (API 36)`, `platform=android python=3.14.11 app=0.1.0 commit=3d300f7`, `data=/data/user/0/np.rentapp.rent_mobile/files/rentapp` |
+| SQLite rows before / after reopen | 1 before, 2 after full close and reopen (OK, on `641f86f`); `3d300f7` run shows `diag rows: 2` on the second run |
 | Token storage (fallback) | OK. `app-private file (fallback: SecureStorage missing) · RISK: not protected by OS keystore` |
 | rentcore | OK. `ne=रु. 10,550 en=Rs 10,550` |
 | QR scanner | INFO (not a failure). `Scanner not available in this build - manual code entry will be used (D-14).` |
@@ -74,7 +74,7 @@ What the emulator cannot prove: the Nepali font result (the emulator has its own
 Emulator notes:
 - Welcome screen starts in Nepali. The language switch changes all text to English; a full close and reopen starts in Nepali again.
 - Status bar overlap on Android 16 (API 36), found on 2026-12-29 with the `641f86f` build: the clock covered the "Rent" and "Device checks" titles, and the status icons covered the "Back" button.
-- Fix (2026-12-29, commit `3d300f7`, APK SHA-1 `cf5c7acc…`): both views are wrapped in `ft.SafeArea`. Retested on `rentapp_test` (Android 16, API 36): the titles sit below the status bar, the "Back" button is fully visible, all six cards show, and App info shows `commit=3d300f7`. The fix is checked on the emulator only; check it on the real phones.
+- Fix (2026-12-29, commit `3d300f7`, APK SHA-1 `cf5c7acc…`): both views are wrapped in `ft.SafeArea`. The latest APK was installed on `rentapp_test` (Android 16, API 36): `adb install -r` gave Success; the titles sit below the status bar; the "Back" button is fully visible and returns to the welcome screen; "Run checks" shows all six cards (App info OK, SQLite OK `diag rows: 2`, token storage OK, rentcore OK, QR scanner INFO, Nepali font INFO with no boxes); App info shows `commit=3d300f7`. The fix is checked on the emulator only; check it on the real phones.
 - The emulator ran without a window, so Wi-Fi was off; airplane mode was set with `adb shell cmd connectivity airplane-mode enable`.
 
 ## Results per phone
