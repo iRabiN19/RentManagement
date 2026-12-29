@@ -16,9 +16,9 @@ Fill this table from the script output:
 |---|---|
 | Build date | 2026-12-29 |
 | APK path | `apps/mobile/build/apk/rent-mobile.apk` |
-| Size (bytes / MiB) | 145,971,631 bytes (139.2 MiB) |
-| SHA-1 | `1ed17e031e8886c4e6bb057d3a0c7afc0749e3e3` |
-| Build commit (App info card) | `adcbf45` |
+| Size (bytes / MiB) | 145,968,343 bytes (139.2 MiB) |
+| SHA-1 | `d574e7c38758093e8d499bfb8d5349f9cd031702` |
+| Build commit (App info card) | `641f86f` |
 | Signing key | Fixed release keystore (`CN=RentApp`) |
 
 ## Steps on each phone
@@ -39,11 +39,13 @@ Fill this table from the script output:
 
 This is a quick check on the PC before the real phones. It does not replace the 2 real phones. Record the result in the table at the end of this section.
 
-Setup on this PC (a one-time step; the emulator is not installed yet):
+Setup on this PC (done on 2026-12-29; the emulator and AVD `rentapp_test` are installed):
 
 1. Install Android Studio, or run `sdkmanager "emulator" "system-images;android-36;google_apis;x86_64"` with `JAVA_HOME` set to JDK 21 and `ANDROID_HOME` set to `C:\Users\PREDATOR\Android\sdk`. Free disk needed: about 10 GB. Windows needs hardware virtualization on.
 2. Open Android Studio -> Device Manager -> Create Device. Pick a Pixel phone and an Android 10 (API 29) or newer image. Finish.
 3. Start the emulator from Device Manager, or run `emulator -avd <name>`.
+
+On this PC: Android Studio 2026.2.3.7 is installed. The emulator and `system-images;android-36;google_apis;x86_64` are installed with `sdkmanager`. The AVD `rentapp_test` (Pixel 6, Android 16, API 36) is made with `avdmanager`.
 
 Run the pre-check:
 
@@ -57,15 +59,20 @@ What the emulator cannot prove: the Nepali font result (the emulator has its own
 
 | Emulator check | Result |
 |---|---|
-| Date and AVD name | |
-| Install result | |
-| App info detail (`device=... commit=...`) | |
-| SQLite rows before / after reopen | |
-| Token storage (fallback) | |
-| rentcore | |
-| QR scanner | |
-| Nepali font (look only; not the sign-off) | |
-| Opens in airplane mode | |
+| Date and AVD name | 2026-12-29, `rentapp_test` (Pixel 6, Android 16, API 36, headless, software GPU) |
+| Install result | `adb install -r` -> Success |
+| App info detail (`device=... commit=...`) | OK. `device=Google sdk_gphone64_x86_64 Android 16 (API 36)`, `platform=android python=3.14.11 app=0.1.0 commit=641f86f`, `data=/data/user/0/np.rentapp.rent_mobile/files/rentapp` |
+| SQLite rows before / after reopen | 1 before, 2 after full close and reopen (OK) |
+| Token storage (fallback) | OK. `app-private file (fallback: SecureStorage missing) · RISK: not protected by OS keystore` |
+| rentcore | OK. `ne=रु. 10,550 en=Rs 10,550` |
+| QR scanner | INFO (not a failure). `Scanner not available in this build - manual code entry will be used (D-14).` |
+| Nepali font (look only; not the sign-off) | INFO. Nepali sentence and 12 month names show with no boxes on the emulator screen; this is not the font sign-off |
+| Opens in airplane mode | Yes. Airplane mode icon on; app opens to the welcome screen and the checks screen runs again |
+
+Emulator notes:
+- Welcome screen starts in Nepali. The language switch changes all text to English; a full close and reopen starts in Nepali again.
+- On Android 16 (API 36) the status bar overlaps the screen header: the clock covers part of the "Rent" and "Device checks" titles, and the status icons cover the "Back" button. The buttons still work. Check this on the real phones.
+- The emulator ran without a window, so Wi-Fi was off; airplane mode was set with `adb shell cmd connectivity airplane-mode enable`.
 
 ## Results per phone
 
