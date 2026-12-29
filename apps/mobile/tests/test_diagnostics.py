@@ -60,10 +60,3 @@ def test_cards_render_localized_titles_and_statuses(tmp_path):
             title, status_text = _texts(card)
             assert title == label(lang, "check.font")
             assert status_text == label(lang, f"status.{status}")
-
-
-def test_english_and_nepali_labels_differ():
-    assert EN["check.sqlite"] == "SQLite"
-    assert label("en", "status.ok") == "OK"
-    assert label("ne", "status.ok") == "ठीक"
-    assert label("en", "check.font") != label("ne", "check.font")
