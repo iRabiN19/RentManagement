@@ -1,7 +1,7 @@
 # Phone Verification Sheet (Phase 7)
 
 Use this sheet to record the on-phone check results for the Android APK.
-Status: **awaiting owner confirmation** until at least 2 phones are checked.
+Status: **awaiting owner confirmation** until at least 2 phones are checked. Phone 1 is recorded (owner report, no issues); Phone 2 is still needed.
 
 ## APK under test
 
@@ -83,30 +83,32 @@ Fill one copy of this section for each phone (at least 2 phones).
 
 ### Phone 1
 
+Owner report, 2026-12-29: checked on the phone, no issues identified. The owner gave the summary only, not the card text.
+
 | Item | Value |
 |---|---|
-| Owner / label | |
-| Model | |
-| Android version | |
-| API level (Android 12 = 31) | |
-| Install result | |
-| Language toggle (EN/NE) | |
+| Owner / label | Owner's phone (Phone 1) |
+| Model | Xiaomi 14T |
+| Android version | 16 |
+| API level (Android 12 = 31) | 36 (not reported; matches Android 16) |
+| Install result | Installed, no issues (owner report) |
+| Language toggle (EN/NE) | Works (owner report, no issues) |
 
 | Card | Status (OK / FAILED / INFO) | Detail text |
 |---|---|---|
-| App info (shows device model) | | |
-| SQLite | | |
-| Token storage (fallback) | | |
-| Shared code (rentcore) | | |
-| QR scanner | | |
-| Nepali font | | |
+| App info (shows device model) | OK (owner report) | Not captured; owner reported no issues |
+| SQLite | OK (owner report) | Not captured; owner reported no issues |
+| Token storage (fallback) | OK (owner report) | Not captured; owner reported no issues |
+| Shared code (rentcore) | OK (owner report) | Not captured; owner reported no issues |
+| QR scanner | INFO (owner report) | Not captured; owner reported no issues |
+| Nepali font | INFO (owner report) | No boxes (owner report, no issues) |
 
 | Check | Result |
 |---|---|
-| Nepali sentence and 12 month names show with no boxes | |
-| SQLite diag rows before reopening | |
-| SQLite diag rows after reopening | |
-| App opens in airplane mode | |
+| Nepali sentence and 12 month names show with no boxes | Yes (owner report) |
+| SQLite diag rows before reopening | Not captured |
+| SQLite diag rows after reopening | Not captured |
+| App opens in airplane mode | No issues (owner report) |
 
 ### Phone 2
 
