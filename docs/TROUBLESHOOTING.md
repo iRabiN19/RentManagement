@@ -33,3 +33,13 @@ Exact errors met while setting up or running the project, with their fixes.
 - Build succeeded after pre-downloading Gradle 9.5.0-all.zip via curl (Java wrapper timed out on direct download).
 - APK: apps/mobile/build/apk/rent-mobile.apk (139 MB).
 - Remaining flutter doctor warnings (Visual Studio, Chrome) are not required for Android APK builds.
+
+## Phase 7 rebuild result (2026-12-29)
+
+Rebuild after the token-storage fallback and the localized diagnostics screen (EN/NE titles and status labels).
+
+- Command: `python scripts/prepare_mobile.py`, then `flet build apk` from `apps/mobile` with `JAVA_HOME` set to JDK 21 and `ANDROID_HOME` set to the Android SDK.
+- Result: build exited with code 0, about 4 minutes.
+- APK: apps/mobile/build/apk/rent-mobile.apk (145,618,111 bytes, 138.9 MiB).
+- SHA-1: c500213b92269875af897a504508f8942ce38254 (`rent-mobile.apk.sha1`).
+- On-phone installation and the on-phone check results are still awaiting owner confirmation.

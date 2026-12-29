@@ -12,22 +12,30 @@ from src.checks import (
 from src.labels import FONT_SAMPLE, MONTHS_NE, label
 from src.storage import get_data_dir
 
+_STATUS_COLORS = {
+    "ok": ft.Colors.GREEN,
+    "failed": ft.Colors.RED,
+    "info": ft.Colors.BLUE,
+}
 
-def _card(result: dict) -> ft.Control:
-    status = "OK" if result["ok"] else "FAILED"
-    color = ft.Colors.GREEN if result["ok"] else ft.Colors.RED
+
+def _card(lang: str, key: str, status: str, *body: ft.Control) -> ft.Control:
     return ft.Card(
         content=ft.Container(
             content=ft.Column(
                 [
                     ft.Row(
                         [
-                            ft.Text(result["name"], weight=ft.FontWeight.BOLD),
-                            ft.Text(status, color=color, weight=ft.FontWeight.BOLD),
+                            ft.Text(label(lang, key), weight=ft.FontWeight.BOLD),
+                            ft.Text(
+                                label(lang, f"status.{status}"),
+                                color=_STATUS_COLORS[status],
+                                weight=ft.FontWeight.BOLD,
+                            ),
                         ],
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     ),
-                    ft.Text(result["detail"], size=11),
+                    *body,
                 ],
                 spacing=4,
             ),
@@ -39,12 +47,9 @@ def _card(result: dict) -> ft.Control:
 def build_diagnostics_view(page, state, show) -> ft.Control:
     lang = state["lang"]
     results_col = ft.Column(spacing=8)
-    status_text = ft.Text("")
 
-    async def run_checks(e=None):
-        status_text.value = "..."
-        page.update()
-        data_dir = await get_data_dir(page)
+    async def run_checks():
+        data_dir = await get_data_dir()
         items = [
             run_app_info("0.1.0", data_dir),
             run_sqlite_check(data_dir),
@@ -52,36 +57,25 @@ def build_diagnostics_view(page, state, show) -> ft.Control:
             run_rentcore_check(),
             run_scanner_probe(),
         ]
-        results_col.controls.clear()
-        for r in items:
-            results_col.controls.append(_card(r))
-        # Nepali font info card
+        results_col.controls[:] = [
+            _card(lang, r["key"], r["status"], ft.Text(r["detail"], size=11))
+            for r in items
+        ]
         results_col.controls.append(
-            ft.Card(
-                content=ft.Container(
-                    content=ft.Column(
-                        [
-                            ft.Text(label(lang, "check.font"), weight=ft.FontWeight.BOLD),
-                            ft.Text(label(lang, "diag.font_instruction"), size=11),
-                            ft.Text(FONT_SAMPLE, size=18),
-                            ft.Text(" ".join(MONTHS_NE), size=14),
-                        ],
-                        spacing=4,
-                    ),
-                    padding=10,
-                )
+            _card(
+                lang,
+                "check.font",
+                "info",
+                ft.Text(label(lang, "diag.font_instruction"), size=11),
+                ft.Text(FONT_SAMPLE, size=18),
+                ft.Text(" ".join(MONTHS_NE), size=14),
             )
         )
-        status_text.value = ""
         page.update()
 
     def go_back(e):
         state["view"] = "welcome"
         show()
-
-    def scan(e):
-        # Scanner not included in this build.
-        pass
 
     return ft.Column(
         [
@@ -93,10 +87,7 @@ def build_diagnostics_view(page, state, show) -> ft.Control:
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
             ),
             ft.Button(content=label(lang, "diag.run"), on_click=lambda e: page.run_task(run_checks)),
-            status_text,
             results_col,
-            ft.Button(content=label(lang, "diag.scanner"), on_click=scan),
-            ft.Text(label(lang, "diag.scanner_unavailable"), size=11),
         ],
         spacing=12,
         scroll=ft.ScrollMode.AUTO,

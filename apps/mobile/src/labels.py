@@ -1,7 +1,6 @@
 """Labels for the mobile welcome and diagnostics screens."""
 
 EN = {
-    "app.name": "Rent",
     "welcome.title": "Rent",
     "welcome.status": "Not connected to the PC yet",
     "welcome.note": "Mobile pairing is added in Phase 8.",
@@ -10,8 +9,6 @@ EN = {
     "diag.title": "Device checks",
     "diag.back": "Back",
     "diag.run": "Run checks",
-    "diag.scanner": "Test QR scan",
-    "diag.scanner_unavailable": "Scanner not available in this build - manual code entry will be used (D-14)",
     "diag.font_instruction": "Look at the screen: the Nepali sentence and the twelve month names below must render without boxes.",
     "check.app": "App info",
     "check.sqlite": "SQLite",
@@ -25,7 +22,6 @@ EN = {
 }
 
 NE = {
-    "app.name": "भाडा",
     "welcome.title": "भाडा",
     "welcome.status": "अहिलेसम्म कम्प्युटरसँग जोडिएको छैन",
     "welcome.note": "मोबाइल जोड्ने काम चरण ८ मा थपिन्छ।",
@@ -34,8 +30,6 @@ NE = {
     "diag.title": "यन्त्र जाँच",
     "diag.back": "पछाडि",
     "diag.run": "जाँच गर्नुहोस्",
-    "diag.scanner": "QR स्क्यान परीक्षण",
-    "diag.scanner_unavailable": "यो बिल्डमा स्क्यानर उपलब्ध छैन - टाइप गरेर कोड लेख्नुहोस् (D-14)",
     "diag.font_instruction": "पर्दामा हेर्नुहोस्: तलको नेपाली वाक्य र बाह्र महिनाका नाम बक्स बिना देखिनुपर्छ।",
     "check.app": "एप जानकारी",
     "check.sqlite": "SQLite",
@@ -56,12 +50,6 @@ MONTHS_NE = [
 FONT_SAMPLE = "मासिक भाडा तिर्नुपर्ने मिति: मंसिर 5 गते"
 
 
-def label(lang: str, key: str, **params: object) -> str:
+def label(lang: str, key: str) -> str:
     table = NE if lang == "ne" else EN
-    text = table.get(key, key)
-    if not params:
-        return text
-    try:
-        return text.format(**params)
-    except (KeyError, IndexError):
-        return text
+    return table.get(key, key)

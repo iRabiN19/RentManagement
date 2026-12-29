@@ -31,6 +31,8 @@ pip --version
 
 A good result shows `(.venv)` at the start of the prompt and prints Python 3.13.x.
 
+Note: on this machine, the `python` command on PATH is the Microsoft Store stub and does not run Python. Create new virtual environments with `py -3.13 -m venv .venv`. Inside an active `.venv`, `python` works as normal.
+
 If activation fails with "running scripts is disabled on this system", run this once:
 
 ```powershell

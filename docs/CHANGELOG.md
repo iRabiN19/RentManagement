@@ -23,3 +23,4 @@ Newest first. One line per phase and per fix.
 - Replaced the failing SecureStorage diagnostic with an app-private file fallback.
 - Added storage helpers write_token/read_token/delete_token with documented risk.
 - Diagnostics card now reports "Token storage (fallback)" with OS-keystore risk note.
+- Reduced the local SQLite schema to meta and pending_operations; snap_* tables move to Phase 14 with the real sync contract.

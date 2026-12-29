@@ -1,49 +1,40 @@
-"""App data folder helper for the mobile app."""
+"""App data folder and device token file helpers for the mobile app."""
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import flet as ft
 
 
-async def get_data_dir(page: ft.Page) -> str:
-    sp = ft.StoragePaths()
-    base = await sp.get_application_support_directory()
-    path = os.path.join(base, "rentapp")
-    os.makedirs(path, exist_ok=True)
-    return path
+async def get_data_dir() -> str:
+    base = await ft.StoragePaths().get_application_support_directory()
+    path = Path(base) / "rentapp"
+    path.mkdir(parents=True, exist_ok=True)
+    return str(path)
 
 
 def db_path(data_dir: str) -> str:
-    return os.path.join(data_dir, "rentapp_local.db")
+    return str(Path(data_dir) / "rentapp_local.db")
 
 
-# Fallback for the device token (Phase 8): SecureStorage is not available in
-# Flet 1.2.2, so the token is kept in an app-private file. RISK: this file is
-# not protected by the OS keystore; anyone with device access could read it.
-TOKEN_FILE_NAME = "device_token"
-
-
-def token_path(data_dir: str) -> str:
-    return os.path.join(data_dir, TOKEN_FILE_NAME)
+# Fallback for the device token (Phase 8): Flet 1.2.2 has no SecureStorage, so
+# the token is kept in an app-private file. RISK: this file is not protected by
+# the OS keystore; anyone with device access could read it.
+def _token_file(data_dir: str) -> Path:
+    return Path(data_dir) / "device_token"
 
 
 def write_token(data_dir: str, value: str) -> None:
-    with open(token_path(data_dir), "w", encoding="utf-8") as f:
-        f.write(value)
+    _token_file(data_dir).write_text(value, encoding="utf-8")
 
 
 def read_token(data_dir: str) -> str | None:
-    path = token_path(data_dir)
-    if not os.path.exists(path):
+    try:
+        return _token_file(data_dir).read_text(encoding="utf-8")
+    except FileNotFoundError:
         return None
-    with open(path, encoding="utf-8") as f:
-        return f.read()
 
 
 def delete_token(data_dir: str) -> None:
-    path = token_path(data_dir)
-    if os.path.exists(path):
-        os.remove(path)
+    _token_file(data_dir).unlink(missing_ok=True)
