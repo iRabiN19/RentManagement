@@ -132,6 +132,19 @@ Rebuild from the clean working tree at commit `7eece32`.
 - Signer check: `CN=RentApp, O=RentApp, C=NP`, certificate SHA-256 `c1e1b9107f68174bdb112cf8a680a71c145e414722819469b5db7a5ff5301d62`.
 - On-phone install and the App info device line are awaiting owner confirmation.
 
+## Phase 7 rebuild result (2026-12-29, commit b6dec02)
+
+Rebuild from the clean working tree at commit `b6dec02`.
+
+- Command: `python scripts/build_mobile.py` with `FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD` set.
+- Result: build exited with code 0, about 1.5 minutes.
+- Build commit in `build_info.py`: `b6dec02` (no `-dirty` suffix).
+- APK: apps/mobile/build/apk/rent-mobile.apk (145,847,123 bytes, 139.1 MiB).
+- SHA-1: 05c2d110bededcf4e15b012a919bb15cdbaf3646.
+- Signer check: `CN=RentApp, O=RentApp, C=NP`, certificate SHA-256 `c1e1b9107f68174bdb112cf8a680a71c145e414722819469b5db7a5ff5301d62`.
+- This build adds glass-style panels and the gradient background. It was installed on the `rentapp_test` emulator and the checks passed (see `docs/PHONE_VERIFICATION.md`).
+- On-phone install and the App info device line are awaiting owner confirmation.
+
 ## Phase 7 rebuild result (2026-12-29, commit 3f23572)
 
 Rebuild from the clean working tree at commit `3f23572`.

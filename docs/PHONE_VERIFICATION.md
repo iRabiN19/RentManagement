@@ -16,12 +16,12 @@ Fill this table from the script output:
 |---|---|
 | Build date | 2026-12-29 |
 | APK path | `apps/mobile/build/apk/rent-mobile.apk` |
-| Size (bytes / MiB) | 145,845,775 bytes (139.1 MiB) |
-| SHA-1 | `43307ca6f9e987e05dc05111473cdca4a533d45a` |
-| Build commit (App info card) | `3f23572` |
+| Size (bytes / MiB) | 145,847,123 bytes (139.1 MiB) |
+| SHA-1 | `05c2d110bededcf4e15b012a919bb15cdbaf3646` |
+| Build commit (App info card) | `b6dec02` |
 | Signing key | Fixed release keystore (`CN=RentApp`) |
 
-Note: this APK is built from clean commit `3f23572`. The app is named **GharBhada / घरभाडा** (same package ID `np.rentapp.rent_mobile`). It adds the house logo, splash and boot screen, skeleton loading screen, the SafeArea fix, and saves the chosen language so it is kept after a full close. The emulator pre-check was run on earlier builds and again on `3f23572` (SHA-1 `43307ca6…`); the `3f23572` run is the current result in the table.
+Note: this APK is built from clean commit `b6dec02`. The app is named **GharBhada / घरभाडा** (same package ID `np.rentapp.rent_mobile`). It adds the house logo, splash and boot screen, skeleton loading screen, the SafeArea fix, saved language, and glass-style panels on a soft teal/cream gradient. The emulator pre-check was run on earlier builds and again on `b6dec02` (SHA-1 `05c2d110…`); the `b6dec02` run is the current result in the table.
 
 ## Steps on each phone
 
@@ -62,8 +62,8 @@ What the emulator cannot prove: the Nepali font result (the emulator has its own
 | Emulator check | Result |
 |---|---|
 | Date and AVD name | 2026-12-29, `rentapp_test` (Pixel 6, Android 16, API 36, headless, software GPU) |
-| Install result | `adb install -r` -> Success (latest APK, `3f23572`, SHA-1 `43307ca6…`) |
-| App info detail (`device=... commit=...`) | OK. `device=Google sdk_gphone64_x86_64 Android 16 (API 36)`, `platform=android python=3.14.11 app=0.1.0 commit=3f23572`, `data=/data/user/0/np.rentapp.rent_mobile/files/rentapp` |
+| Install result | `adb install -r` -> Success (latest APK, `b6dec02`, SHA-1 `05c2d110…`) |
+| App info detail (`device=... commit=...`) | OK. `device=Google sdk_gphone64_x86_64 Android 16 (API 36)`, `platform=android python=3.14.11 app=0.1.0 commit=b6dec02`, `data=/data/user/0/np.rentapp.rent_mobile/files/rentapp` |
 | SQLite rows before / after reopen | 1 before, 2 after full close and reopen (OK, on `641f86f`); `3d300f7` run shows `diag rows: 2` on the second run |
 | Token storage (fallback) | OK. `app-private file (fallback: SecureStorage missing) · RISK: not protected by OS keystore` |
 | rentcore | OK. `ne=रु. 10,550 en=Rs 10,550` |
@@ -73,7 +73,8 @@ What the emulator cannot prove: the Nepali font result (the emulator has its own
 
 Emulator notes:
 - Welcome screen starts in Nepali on first run. The language switch changes all text to English and saves the choice to `settings.json` in the app data folder. Retested on `rentapp_test` with the `3f23572` build (SHA-1 `43307ca6…`): after switching to English and a full close and reopen, the app opened in English (title "GharBhada", English checks cards, App info `commit=3f23572`). A saved value that is not `ne` or `en` falls back to Nepali.
-- The owner's two phones (Xiaomi 14T Android 16 and Xiaomi 15 Ultra Android 17) passed on builds before `3f23572`; this language fix is checked on the emulator only so far.
+- The owner's two phones (Xiaomi 14T Android 16 and Xiaomi 15 Ultra Android 17) passed on builds before `3f23572`; the language and glass changes are checked on the emulator only so far.
+- Glass-style panels (2026-12-29, commit `b6dec02`, APK SHA-1 `05c2d110…`), checked on `rentapp_test`: the screens sit on a full-width soft teal/cream gradient; the welcome status and language toggle are frosted white rounded panels with a thin white border and soft shadow; the switch is teal when on; the diagnostics cards use the same frosted panels; the language switch still changes Nepali and English (the saved English opened on start in this run, then the switch changed it to Nepali).
 - Status bar overlap on Android 16 (API 36), found on 2026-12-29 with the `641f86f` build: the clock covered the "Rent" and "Device checks" titles, and the status icons covered the "Back" button.
 - Fix (2026-12-29, commit `3d300f7`, APK SHA-1 `cf5c7acc…`): both views are wrapped in `ft.SafeArea`. Retested on `rentapp_test`: the titles sit below the status bar and the "Back" button is fully visible and returns to the welcome screen. The fix is checked on the emulator only; check it on the real phones.
 - Rename and loading screens (2026-12-29, commit `0f89393`, APK SHA-1 `0e9b9d86…`), checked on `rentapp_test`: the app label on the launcher is "GharBhada" with the teal house icon; the splash shows the house logo with घ on a cream background; the boot screen shows a teal spinner and "Starting GharBhada..."; the in-app skeleton (grey placeholder blocks) shows before the welcome screen; the welcome title is घरभाडा in Nepali and GharBhada in English; "Run checks" shows all six cards with App info `commit=0f89393`.
