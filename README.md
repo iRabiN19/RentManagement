@@ -28,4 +28,4 @@ To check this machine, run `python scripts/check_env.py` from the repository roo
 
 Run the tests: `python -m pytest -q` from the repository root.
 
-Current phase: 3 (Git, structure, packages, tests); see `docs/PHASE_PROGRESS.md`.
+Current phase: 7 (Android app foundation, in progress; waits for on-phone results); see `docs/PHASE_PROGRESS.md`.
