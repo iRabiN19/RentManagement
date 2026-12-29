@@ -16,12 +16,12 @@ Fill this table from the script output:
 |---|---|
 | Build date | 2026-12-29 |
 | APK path | `apps/mobile/build/apk/rent-mobile.apk` |
-| Size (bytes / MiB) | 145,968,347 bytes (139.2 MiB) |
-| SHA-1 | `b8416398ef95362357bbb83b8a2287b3a1b62b9e` |
-| Build commit (App info card) | `e810687` |
+| Size (bytes / MiB) | 145,968,423 bytes (139.2 MiB) |
+| SHA-1 | `cf5c7accf20c2ab1f8596513e312ab7a5b19763f` |
+| Build commit (App info card) | `3d300f7` |
 | Signing key | Fixed release keystore (`CN=RentApp`) |
 
-Note: this APK is built from clean commit `e810687`. The emulator pre-check below was run on the earlier clean build `d574e7c3` (commit `641f86f`). Only tests and docs changed since then, so the app code in the APK is the same.
+Note: this APK is built from clean commit `3d300f7`. It adds the SafeArea fix for the Android 16 status bar overlap. The emulator pre-check below was run on the earlier clean build `d574e7c3` (commit `641f86f`); the status bar fix was tested again on `3d300f7` (see the emulator notes).
 
 ## Steps on each phone
 
@@ -73,7 +73,8 @@ What the emulator cannot prove: the Nepali font result (the emulator has its own
 
 Emulator notes:
 - Welcome screen starts in Nepali. The language switch changes all text to English; a full close and reopen starts in Nepali again.
-- On Android 16 (API 36) the status bar overlaps the screen header: the clock covers part of the "Rent" and "Device checks" titles, and the status icons cover the "Back" button. The buttons still work. Check this on the real phones.
+- Status bar overlap on Android 16 (API 36), found on 2026-12-29 with the `641f86f` build: the clock covered the "Rent" and "Device checks" titles, and the status icons covered the "Back" button.
+- Fix (2026-12-29, commit `3d300f7`, APK SHA-1 `cf5c7acc…`): both views are wrapped in `ft.SafeArea`. Retested on `rentapp_test` (Android 16, API 36): the titles sit below the status bar, the "Back" button is fully visible, all six cards show, and App info shows `commit=3d300f7`. The fix is checked on the emulator only; check it on the real phones.
 - The emulator ran without a window, so Wi-Fi was off; airplane mode was set with `adb shell cmd connectivity airplane-mode enable`.
 
 ## Results per phone
