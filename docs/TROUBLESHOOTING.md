@@ -43,3 +43,13 @@ Rebuild after the token-storage fallback and the localized diagnostics screen (E
 - APK: apps/mobile/build/apk/rent-mobile.apk (145,618,111 bytes, 138.9 MiB).
 - SHA-1: c500213b92269875af897a504508f8942ce38254 (`rent-mobile.apk.sha1`).
 - On-phone installation and the on-phone check results are still awaiting owner confirmation.
+
+## Phase 7 rebuild result (2026-12-29, reduced local database)
+
+Rebuild after `local_db.py` was reduced to the `meta` and `pending_operations` tables only.
+
+- Command: `python scripts/prepare_mobile.py`, then `flet build apk` from `apps/mobile` with `JAVA_HOME` set to JDK 21 and `ANDROID_HOME` set to the Android SDK.
+- Result: build exited with code 0, about 1.5 minutes.
+- APK: apps/mobile/build/apk/rent-mobile.apk (145,618,923 bytes, 138.9 MiB).
+- SHA-1: 29e9129362ad91f4580f488cfce2330b01419a98 (`rent-mobile.apk.sha1`).
+- On-phone installation and the on-phone check results are still awaiting owner confirmation.
