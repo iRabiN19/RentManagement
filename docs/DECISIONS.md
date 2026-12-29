@@ -65,6 +65,20 @@ Full term list: GLOSSARY.md. These rows fix the rules for using it.
 | W-10 | "Void" on screen is `अमान्य गर्नुहोस्` (record stays, marked invalid); "Cancel" (leave a form) is `रद्द गर्नुहोस्` | Keeps the two actions apart | Accepted |
 | W-11 | Money grouping is the Nepali lakh style: the last three digits stay together, then digits are grouped in pairs (`रु. 12,50,000` / `Rs 12,50,000`). English and Nepali use the same grouping; W-03 still fixes the prefix and the no-decimals rule | Local reading habit; replaces thousands grouping (`Rs 1,250,000`), which Phase 3 used before this change | Accepted (owner, 27 Dec 2026) |
 
+## D. Pairing and secure phone link (Phase 8)
+
+Settled items D-06, D-07, D-14 and D-24 already cover the core choices (hashed device tokens, self-signed TLS pinned by fingerprint, QR with typed-code fallback, TOFU for typed entry). The rows below record the remaining pairing choices. Pending rows need the owner's answer before Phase 8 ships; defaults are listed so work can start.
+
+| ID | Decision | Why (short) | Status |
+|---|---|---|---|
+| D-38 | Phone device token is stored in an app-private file for now (Flet 1.2.2 has no SecureStorage), with the OS-keystore risk noted in the device checks. Before Phase 8 ships, choose: encrypt the file with an Android Keystore key, add a native bridge, or accept the risk in writing | The token is created in Phase 8; changing storage later forces every phone to pair again | Pending (default: keep file, accept risk in writing) |
+| D-39 | Reconnect after an IP change: the phone remembers the last host and, on a TLS or pairing failure, shows a "re-scan or re-type code" prompt. No silent retry | Silent retries hide real failures and confuse the owner | Pending (default: as above) |
+| D-40 | Typed pairing code: 6 digits, single use, 5-minute expiry, shown with a countdown on the phone | Short enough to type, long enough to resist guessing with the throttle in D-41 | Pending (default: as above) |
+| D-41 | Pairing throttle on the PC: 5 failed attempts per 15 minutes per source IP, then a 15-minute lockout, with each attempt logged | A short code with no limit is easy to guess (SEC-04) | Pending (default: as above) |
+| D-42 | The desktop shows a Devices screen listing each paired phone (name, last seen, status) with a Revoke action; revoking kills the device token at once | PAIR-04, USR-05; gives the owner a way to recover from a lost phone | Accepted |
+| D-43 | Windows Firewall gets an inbound rule for the PC server port, documented in DEVELOPMENT_SETUP.md, before any real-phone pairing test | A blocked port looks like a code bug | Accepted |
+| D-44 | One pairing test script runs on every APK build: install, type a code, confirm the device appears on the PC, revoke, confirm rejection | Catches pairing regressions without the owner | Accepted |
+
 ## C. Open questions (to settle before the phase shown)
 
 | ID | Question | Default if no answer | Needed by |
