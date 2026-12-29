@@ -35,6 +35,38 @@ Fill this table from the script output:
 9. Turn on airplane mode and open the app again. The screens must still open.
 10. If you have a phone older than Android 10, try it and record the error. Do not change min SDK.
 
+## Optional emulator pre-check
+
+This is a quick check on the PC before the real phones. It does not replace the 2 real phones. Record the result in the table at the end of this section.
+
+Setup on this PC (a one-time step; the emulator is not installed yet):
+
+1. Install Android Studio, or run `sdkmanager "emulator" "system-images;android-36;google_apis;x86_64"` with `JAVA_HOME` set to JDK 21 and `ANDROID_HOME` set to `C:\Users\PREDATOR\Android\sdk`. Free disk needed: about 10 GB. Windows needs hardware virtualization on.
+2. Open Android Studio -> Device Manager -> Create Device. Pick a Pixel phone and an Android 10 (API 29) or newer image. Finish.
+3. Start the emulator from Device Manager, or run `emulator -avd <name>`.
+
+Run the pre-check:
+
+1. Install the APK: `C:\Users\PREDATOR\Android\sdk\platform-tools\adb.exe install -r apps/mobile/build/apk/rent-mobile.apk` (or drag the APK file onto the emulator window).
+2. Open "Rent". Check Nepali and the language switch.
+3. Tap "Run device checks", then "Run checks". Read the six cards.
+4. Close the app fully, reopen it, and check that the SQLite diag rows went up by one.
+5. Tap the emulator's airplane mode button and open the app again. The screens must still open.
+
+What the emulator cannot prove: the Nepali font result (the emulator has its own system fonts), real phone storage behaviour, and the S1/S3 sign-off. The phase gate still needs the 2 real phones.
+
+| Emulator check | Result |
+|---|---|
+| Date and AVD name | |
+| Install result | |
+| App info detail (`device=... commit=...`) | |
+| SQLite rows before / after reopen | |
+| Token storage (fallback) | |
+| rentcore | |
+| QR scanner | |
+| Nepali font (look only; not the sign-off) | |
+| Opens in airplane mode | |
+
 ## Results per phone
 
 Fill one copy of this section for each phone (at least 2 phones).

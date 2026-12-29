@@ -5,16 +5,18 @@ Purpose: the single list of phases, what each covers, and how far it has got. A 
 Status values: `Not started` · `In progress` · `Blocked` · `Done` (a phase is Done only after Agent 1 accepts the phase gate).
 Sequence change (owner's instruction, 27 Dec 2026): QR pairing and the secure phone link moved from old Phase 13 to **Phase 8**, right after the Android foundation. Old Phases 8–13 shifted down by one (old 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13). Old Phase 13 was removed. Phases 14–17 keep their numbers. Total: 18 phases, 0 to 17.
 
+Progress update (29 Dec 2026): Phases 0–6 are Done. Phase 7 is In progress: the release-signed APK is built, the code is pushed to GitHub, and the first CI run passed. Phase 7 waits for the owner's on-phone results on at least 2 phones (see `docs/PHONE_VERIFICATION.md`) before Agent 1 can mark it Done.
+
 | Phase | One-line goal | Requirements covered | Spikes / checks | Status |
 |---|---|---|---|---|
-| **0. Setup and tools** | Working development machine: Python, VS Code, Git, MySQL, Flet, project folder, first "all tools found" script. | Enables all; QA-02 checklist starts | — | Not started |
-| **1. Python fundamentals** | Read and write basic Python with small scripts about rent and tenants. | Groundwork for DB-02, LANG-02 | — | Not started |
-| **2. Functions, modules, classes** | Functions, modules, classes and errors, with a tiny agreement model and bill. | Groundwork for GEN-04, DB-02 | — | Not started |
-| **3. Git, structure, packages, tests** | One-repository layout, virtual environments, `rentcore` skeleton, pytest, secret-safe `.gitignore`. | GEN-04, QA-01 (starts), SEC-01 (hygiene) | — | Not started |
-| **4. Database and SQLAlchemy** | MySQL database, first tables, Alembic migrations, seed data, practised backup-before-migration routine. | DB-01, DB-02, DB-03, DB-04, DB-05 (first version) | — | Not started |
-| **5. FastAPI and login** | API skeleton: health check, error format, user accounts, login sessions, password hashing, throttling, API tests. | GEN-03, USR-01, USR-02, USR-04, SEC-01, SEC-03, SEC-04, LANG-03 (error codes), QA-01 | — | Not started |
-| **6. Desktop app foundation** | Desktop app starts the server, shows login, navigation shell and the settings screen. | GEN-01, GEN-07, SET-01 (base keys), USR-04 (UI) | S2 dry run | Not started |
-| **7. Android app foundation** | APK on a real phone; prove SQLite, secure token storage, Nepali font display and QR scanning. | GEN-02 (build) | S1, S3 (first trial) | Not started |
+| **0. Setup and tools** | Working development machine: Python, VS Code, Git, MySQL, Flet, project folder, first "all tools found" script. | Enables all; QA-02 checklist starts | — | Done |
+| **1. Python fundamentals** | Read and write basic Python with small scripts about rent and tenants. | Groundwork for DB-02, LANG-02 | — | Done |
+| **2. Functions, modules, classes** | Functions, modules, classes and errors, with a tiny agreement model and bill. | Groundwork for GEN-04, DB-02 | — | Done |
+| **3. Git, structure, packages, tests** | One-repository layout, virtual environments, `rentcore` skeleton, pytest, secret-safe `.gitignore`. | GEN-04, QA-01 (starts), SEC-01 (hygiene) | — | Done |
+| **4. Database and SQLAlchemy** | MySQL database, first tables, Alembic migrations, seed data, practised backup-before-migration routine. | DB-01, DB-02, DB-03, DB-04, DB-05 (first version) | — | Done |
+| **5. FastAPI and login** | API skeleton: health check, error format, user accounts, login sessions, password hashing, throttling, API tests. | GEN-03, USR-01, USR-02, USR-04, SEC-01, SEC-03, SEC-04, LANG-03 (error codes), QA-01 | — | Done |
+| **6. Desktop app foundation** | Desktop app starts the server, shows login, navigation shell and the settings screen. | GEN-01, GEN-07, SET-01 (base keys), USR-04 (UI) | S2 dry run | Done |
+| **7. Android app foundation** | APK on a real phone; prove SQLite, secure token storage, Nepali font display and QR scanning. | GEN-02 (build) | S1, S3 (first trial) | In progress |
 | **8. QR pairing and secure phone link** | Connect a phone to the PC: QR with typed-code fallback, certificate pinning, device tokens, phone login, device list, revoke, reconnect after IP change. | PAIR-01–05, SEC-02, SEC-03 (verify), SEC-04 (pairing throttle), SET-06, SET-07, USR-05, GEN-02 (real use) | S3 (pass on real phone), S1 (confirm) | Not started |
 | **9. Properties, tenants, agreements** | Manage properties, units, tenants and open-ended agreements on desktop and API: start, terminate, opening balance, who pays which charges. | PROP-01–04, TEN-01–04, AGR-01, AGR-02, AGR-04, AGR-05 (summary), USR-03, CHG-01 | — | Not started |
 | **10. Rent, charges, dues, discounts** | Auto-generate each BS month's bill (rent, electricity, water, waste), with rent changes, overdue days, reading entry and correction, discounts. | RENT-01–04, RENT-06, AGR-03, AGR-05 (ledger), CHG-02–08 (except phone entry), DISC-01, DISC-02, CAL-01 and CAL-03 (first version), CHG-07 (screens) | S5 (first check) | Not started |

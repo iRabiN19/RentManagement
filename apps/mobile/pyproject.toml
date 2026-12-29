@@ -14,9 +14,15 @@ company = "RentApp"
 
 [tool.flet.app]
 path = "."
+# Keep test files out of the packaged app.
+exclude = ["tests"]
 
 [tool.flet.android]
 min_sdk_version = 29
+
+# Do not let Android backup copy the app-private token file off the phone.
+[tool.flet.android.manifest_application]
+allowBackup = false
 
 [tool.flet.android.signing]
 key_store = "C:/Users/PREDATOR/rentapp-keys/rentapp-release.jks"

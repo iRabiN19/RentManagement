@@ -22,6 +22,17 @@ One row for each APK built for the phones. Update the "Phones received" column w
 | 2026-12-29 | 7 | 0.1.0 | `9e5cd7b283ac257f13655a00fbbc3803e81cdc1b` | 145,617,539 | None | Superseded. First rebuild after `local_db.py` table reduction |
 | 2026-12-29 | 7 | 0.1.0 | `c500213b92269875af897a504508f8942ce38254` | 145,618,111 | None | Superseded. Token-storage fallback and localized diagnostics screen |
 
+## Release keystore backups
+
+Backups hold `rentapp-release.jks` and `release-keystore.properties` (the password file). Each file is limited to the Windows user account. Passwords are not written in this log.
+
+| Backup date | Folder | Notes |
+|---|---|---|
+| 2026-12-29 | `C:\Users\PREDATOR\Documents\RentAppKeyBackup` | Local copy. Files match the originals in `C:\Users\PREDATOR\rentapp-keys`. |
+| 2026-12-29 | `C:\Users\PREDATOR\OneDrive\RentAppKeyBackup` | OneDrive copy. Files match the originals. |
+
+If the keystore is lost, every phone must uninstall the app and pair again.
+
 ## Phones
 
 | Phone label | Model | Android version | API level |
