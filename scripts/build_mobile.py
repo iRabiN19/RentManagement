@@ -79,10 +79,15 @@ def _git(*args: str) -> str:
     return result.stdout.strip() if result.returncode == 0 else ""
 
 
+def _build_commit() -> str:
+    commit = _git("rev-parse", "--short", "HEAD")
+    if not commit:
+        return "unknown"
+    return commit + "-dirty" if _git("status", "--porcelain") else commit
+
+
 def _write_build_info() -> None:
-    commit = _git("rev-parse", "--short", "HEAD") or "unknown"
-    if _git("status", "--porcelain"):
-        commit += "-dirty"
+    commit = _build_commit()
     info = MOBILE / "src" / "build_info.py"
     info.write_text(
         '"""Build information written by scripts/build_mobile.py. Do not edit."""\n\n'

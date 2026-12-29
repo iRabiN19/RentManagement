@@ -49,6 +49,7 @@ def test_diagnostics_smoke_on_pc(tmp_path):
     results = _all_results(tmp_path)
     by_key = {result["key"]: result for result in results}
     assert by_key["check.app"]["status"] == "ok"
+    assert "commit=" in by_key["check.app"]["detail"]
     assert by_key["check.sqlite"]["status"] == "ok"
     assert by_key["check.secure"]["status"] == "ok"
     assert by_key["check.rentcore"]["status"] == "ok"

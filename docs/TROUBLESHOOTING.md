@@ -107,3 +107,15 @@ First APK built and signed with the fixed release keystore instead of the Androi
 - Signer check from the build script (`apksigner verify --print-certs`): `CN=RentApp, O=RentApp, C=NP`, certificate SHA-256 `c1e1b9107f68174bdb112cf8a680a71c145e414722819469b5db7a5ff5301d62`. Not the debug key.
 - Phones with the old debug-signed app must uninstall it once before installing this APK. On-phone result is awaiting owner confirmation.
 - Later build with the pyproject signing section and env-only password: APK 145,971,487 bytes, SHA-1 07aab383495bc56ac164fab39d48ec7ac5c9a444. The script printed clear errors when the password env var or the keystore file was missing.
+
+## Phase 7 rebuild result (2026-12-29, clean commit hash in App info)
+
+Rebuild from the clean working tree at commit `76a3476`.
+
+- Command: `python scripts/build_mobile.py` from the repository root with `.venv` active and `FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD` set.
+- Result: build exited with code 0, about 1.5 minutes.
+- Build commit written to `build_info.py`: `76a3476` (no `-dirty` suffix). Checked inside the APK (`assets/app.zip` -> `src/build_info.pyc`).
+- APK: apps/mobile/build/apk/rent-mobile.apk (145,971,443 bytes, 139.2 MiB).
+- SHA-1: e4de71afef8fc424b71846d8cce3981a9421e168.
+- Signer check (`apksigner verify --print-certs`): `CN=RentApp, O=RentApp, C=NP`, certificate SHA-256 `c1e1b9107f68174bdb112cf8a680a71c145e414722819469b5db7a5ff5301d62`.
+- On-phone install and the device model line are awaiting owner confirmation. Phones with the old debug-signed app must uninstall it once first.
