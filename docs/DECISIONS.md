@@ -78,6 +78,7 @@ Settled items D-06, D-07, D-14 and D-24 already cover the core choices (hashed d
 | D-42 | The desktop shows a Devices screen listing each paired phone (name, last seen, status) with a Revoke action; revoking kills the device token at once | PAIR-04, USR-05; gives the owner a way to recover from a lost phone | Accepted |
 | D-43 | Windows Firewall gets an inbound rule for the PC server port, documented in DEVELOPMENT_SETUP.md, before any real-phone pairing test | A blocked port looks like a code bug | Accepted |
 | D-44 | One pairing test script runs on every APK build: install, type a code, confirm the device appears on the PC, revoke, confirm rejection | Catches pairing regressions without the owner | Accepted |
+| D-45 | Pairing screens use the saved language from storage (D-29) and every pairing message is localized in Nepali and English; a missing translation falls back to English and logs MISSING_TRANSLATION | Avoids mixed-language errors on the phone | Accepted |
 
 ## C. Open questions (to settle before the phase shown)
 
