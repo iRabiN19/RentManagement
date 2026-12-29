@@ -9,7 +9,8 @@ One row for each APK built for the phones. Update the "Phones received" column w
 
 | Date | Phase | Version | SHA-1 | Size (bytes) | Phones received | Notes |
 |---|---|---|---|---|---|---|
-| 2026-12-29 | 7 | 0.1.0 | `0e9b9d863695cbfe2c04e240f841f4da54166802` | 145,844,783 | None yet (awaiting owner) | Latest build (file on disk): clean working tree at `0f89393`, App info shows `commit=0f89393`; app renamed GharBhada / घरभाडा with house logo, splash, boot screen and skeleton; `SafeArea` fix kept; `allowBackup=false`, tests kept out of the APK; signed with the release keystore (`CN=RentApp`, SHA-256 `c1e1b910…`). Old debug-signed app must be uninstalled first |
+| 2026-12-29 | 7 | 0.1.0 | `43307ca6f9e987e05dc05111473cdca4a533d45a` | 145,845,775 | None yet (awaiting owner) | Latest build (file on disk): clean working tree at `3f23572`, App info shows `commit=3f23572`; GharBhada / घरभाडा with house logo, splash, boot screen and skeleton; chosen language saved to `settings.json` and loaded on startup; `SafeArea` fix kept; `allowBackup=false`, tests kept out of the APK; signed with the release keystore (`CN=RentApp`, SHA-256 `c1e1b910…`). Old debug-signed app must be uninstalled first |
+| 2026-12-29 | 7 | 0.1.0 | `0e9b9d863695cbfe2c04e240f841f4da54166802` | 145,844,783 | None | Superseded. Shows build commit `0f89393` |
 | 2026-12-29 | 7 | 0.1.0 | `cf5c7accf20c2ab1f8596513e312ab7a5b19763f` | 145,968,423 | None | Superseded. Shows build commit `3d300f7` |
 | 2026-12-29 | 7 | 0.1.0 | `b8416398ef95362357bbb83b8a2287b3a1b62b9e` | 145,968,347 | None | Superseded. Shows build commit `e810687` |
 | 2026-12-29 | 7 | 0.1.0 | `14514cab1e589a9a0f0f956dbafe24d57aa2d57d` | 145,968,335 | None | Superseded. Shows build commit `1138730` |
