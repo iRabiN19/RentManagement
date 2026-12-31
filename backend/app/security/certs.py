@@ -32,7 +32,8 @@ def cert_fingerprint(cert_path: Path) -> str:
 
 def current_fingerprint(data_dir: Path | None = None) -> str | None:
     """Fingerprint of the certificate on disk, or None before the first HTTPS start."""
-    cert_path = (Path(data_dir) if data_dir else default_data_dir()) / "certs" / "cert.pem"
+    base = Path(data_dir) if data_dir else default_data_dir()
+    cert_path = base / "certs" / "cert.pem"
     return cert_fingerprint(cert_path) if cert_path.is_file() else None
 
 

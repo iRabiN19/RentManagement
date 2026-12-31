@@ -153,7 +153,7 @@ Dependency direction (enforced by a Phase 17 review):
 
 | Situation | Backend | Desktop UI | Phone |
 |---|---|---|---|
-| Development (daily coding) | `python scripts/run_backend.py` in its own terminal, HTTPS on `127.0.0.1:8443` (`--lan` binds the Wi-Fi address) | `flet run main.py` with env `RENTAPP_EXTERNAL_BACKEND=1`, connects to `https://127.0.0.1:8443` and trusts the app certificate file | APK on the same Wi-Fi, HTTPS to the PC LAN address on 8443, certificate pinned by fingerprint (typed code: TOFU confirmation) |
+| Development (daily coding) | `python scripts/run_backend.py` in its own terminal, HTTPS on port 8443 on all network addresses (`--local` for `127.0.0.1` only) | `flet run main.py` with env `RENTAPP_EXTERNAL_BACKEND=1`, connects to `https://127.0.0.1:8443` and trusts the app certificate file | APK on the same Wi-Fi, HTTPS to the PC LAN address on 8443, certificate pinned by fingerprint (typed code: TOFU confirmation) |
 | Packaged desktop (production) | Started automatically by the desktop app as a **background thread** inside the same process (`uvicorn.Server(...).run()` in a daemon thread) | Normal app window | APK, paired |
 | Status | "Backend" is just the API server | | |
 
@@ -697,7 +697,7 @@ Display: views call formatters with the user's chosen calendar and language
 
 | Environment | Database | Server | Purpose |
 |---|---|---|---|
-| **Development** | `rentdb_dev` on local MySQL; seed script with fake data | `python scripts/run_backend.py`, HTTPS `127.0.0.1:8443` with the app cert always (`--lan` for phones), so code paths are identical to production | Daily coding, learning, phases |
+| **Development** | `rentdb_dev` on local MySQL; seed script with fake data | `python scripts/run_backend.py`, HTTPS on port 8443 on all network addresses with the app cert always (`--local` for this PC only), so code paths are identical to production | Daily coding, learning, phases |
 | **Testing** | `rentdb_test` (pytest creates/drops schema per run; or SQLite for pure unit tests of `rentcore`) | In-process `TestClient` | Automated tests |
 | **Production** | `rentdb` on local MySQL | In-process thread inside packaged desktop app, HTTPS `0.0.0.0:8443` (LAN) | Real use on your PC |
 

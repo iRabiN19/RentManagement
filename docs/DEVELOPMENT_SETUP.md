@@ -134,8 +134,9 @@ python scripts/run_backend.py
 The API listens on `https://127.0.0.1:8443` with the app certificate. The first run creates
 `backend/data/certs/cert.pem` and `key.pem` (git-ignored) and prints the certificate
 fingerprint. Open <https://127.0.0.1:8443/docs> in a browser.
-Add `--lan` to bind all network addresses so phones on the same Wi-Fi can connect on
-port 8443. Press `Ctrl+C` in the terminal to stop the server.
+The server binds all network addresses, so phones on the same Wi-Fi can connect on
+port 8443. Add `--local` to accept this PC only. Press `Ctrl+C` in the terminal to stop
+the server.
 
 Quick check from a second terminal:
 
@@ -161,8 +162,9 @@ python scripts/run_backend.py
 ```
 
 The desktop app connects to `https://127.0.0.1:8443` and trusts
-`backend/data/certs/cert.pem` (override with `RENTAPP_CERT_FILE`). Use
-`python scripts/run_backend.py --lan` when a phone must reach the PC.
+`backend/data/certs/cert.pem` (override with `RENTAPP_CERT_FILE`). The server accepts
+phone connections on the same Wi-Fi by default; use `python scripts/run_backend.py
+--local` for this PC only.
 
 Terminal 2, from `apps/desktop/` (PowerShell):
 
@@ -188,8 +190,8 @@ error codes are in `docs/API_DOCUMENTATION.md`.
 The PC and the phone use one HTTPS path: TCP port 8443 with the app certificate
 `backend/data/certs/cert.pem`. There is no plain HTTP path.
 
-1. Start the API with LAN access: `python scripts/run_backend.py --lan` (it prints the
-   certificate fingerprint).
+1. Start the API: `python scripts/run_backend.py` (it binds the Wi-Fi address by
+   default and prints the certificate fingerprint).
 2. Start the desktop app, log in, open Devices, and press Connect phone. The dialog shows
    the 6-digit code, the PC address (`<LAN IP>:8443`), the certificate fingerprint and the
    countdown.
@@ -203,8 +205,9 @@ The PC and the phone use one HTTPS path: TCP port 8443 with the app certificate
    certificate changed (for example after `backend/data/certs/` was deleted), the phone
    blocks pairing and offers "Forget saved certificate".
 
-If the phone shows "Cannot reach the PC": check `--lan`, the same Wi-Fi, and the Windows
-Firewall rule for TCP 8443.
+If the phone shows "Cannot reach the PC": check that the API was not started with
+`--local`, that the phone is on the same Wi-Fi, and the Windows Firewall rule for TCP
+8443.
 
 Pinned version added in Phase 6: flet 1.2.2 (used by the desktop and mobile apps).
 

@@ -1,9 +1,9 @@
 """Run the API over HTTPS with the app certificate (dev launcher).
 
-Usage: python scripts/run_backend.py [--lan]
+Usage: python scripts/run_backend.py [--local]
 
-Starts on https://127.0.0.1:8443 by default (this PC only).
-With --lan it binds 0.0.0.0 so paired phones on the same Wi-Fi can reach it.
+Starts on https://0.0.0.0:8443, so the desktop and phones on the same Wi-Fi
+can connect. With --local it binds 127.0.0.1 only (this PC only).
 The certificate is created once under backend/data/certs and reused after that.
 """
 
@@ -18,7 +18,12 @@ sys.path.insert(0, str(ROOT / "backend"))
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the RentApp API over HTTPS.")
     parser.add_argument(
-        "--lan", action="store_true", help="bind all network addresses for phones"
+        "--local", action="store_true", help="bind 127.0.0.1 only (this PC only)"
+    )
+    parser.add_argument(
+        "--lan",
+        action="store_true",
+        help="accepted for older notes; LAN access is the default",
     )
     parser.add_argument("--port", type=int, default=8443, help="HTTPS port (default 8443)")
     args = parser.parse_args()
@@ -29,14 +34,14 @@ def main() -> None:
     from app.security.certs import default_data_dir, ensure_certificate
 
     cert_path, key_path, fingerprint = ensure_certificate(default_data_dir())
-    host = "0.0.0.0" if args.lan else "127.0.0.1"
+    host = "127.0.0.1" if args.local else "0.0.0.0"
     print(f"https://{host}:{args.port}")
     print(f"certificate: {cert_path}")
     print(f"fingerprint: {fingerprint}")
-    if args.lan:
-        print("LAN mode: phones on the same Wi-Fi can connect on this port.")
+    if args.local:
+        print("Local mode: this PC only. Phones cannot connect.")
     else:
-        print("Loopback only. Use --lan when pairing a phone.")
+        print("Wi-Fi mode: the desktop and phones on the same Wi-Fi can connect.")
     uvicorn.run(
         app,
         host=host,

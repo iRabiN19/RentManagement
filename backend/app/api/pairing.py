@@ -53,7 +53,7 @@ def create_pairing_session(
     )
     db.add(row)
     db.commit()
-    port = request.url.port or (443 if request.url.scheme == "https" else 80)
+    port = request.url.port or 443
     return {
         "id": row.id,
         "code": code,

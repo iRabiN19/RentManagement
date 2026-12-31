@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from src.config import api_base_url, cert_file
+from src.config import api_base_url, https_verify
 
 BACKEND_DIR = Path(__file__).resolve().parents[3] / "backend"
 
@@ -17,9 +17,7 @@ def wait_for_health(base_url: str, timeout_seconds: float = 20.0) -> bool:
     """Poll /health twice per second until it answers 200 or the timeout ends."""
     deadline = time.monotonic() + timeout_seconds
     while time.monotonic() < deadline:
-        verify: bool | str = True
-        if base_url.startswith("https") and Path(cert_file()).is_file():
-            verify = cert_file()
+        verify = https_verify() if base_url.startswith("https") else True
         try:
             response = httpx.get(
                 f"{base_url.rstrip('/')}/api/v1/health", timeout=1.0, verify=verify

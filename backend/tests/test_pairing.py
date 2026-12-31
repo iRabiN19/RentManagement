@@ -16,7 +16,8 @@ def test_create_pairing_session_returns_lan_address_and_port(client, owner, monk
     assert response.status_code == 201
     body = response.json()
     assert body["host"] == "192.168.1.23"
-    assert body["port"] == 80
+    # The test client URL has no port number; HTTPS default port is used.
+    assert body["port"] == 443
     assert body["fingerprint"] == "ab" * 32
     assert len(body["code"]) == 6 and body["code"].isdigit()
     assert body["expires_at"]

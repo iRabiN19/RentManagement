@@ -1,11 +1,10 @@
 """HTTP client for the desktop app. All API calls go through this class."""
 
-from pathlib import Path
 from typing import Any
 
 import httpx
 
-from src.config import cert_file
+from src.config import https_verify
 
 
 class ApiError(Exception):
@@ -25,9 +24,7 @@ class ApiUnreachable(Exception):
 
 class ApiClient:
     def __init__(self, base_url: str, token: str | None = None, transport=None) -> None:
-        verify: bool | str = True
-        if transport is None and base_url.startswith("https") and Path(cert_file()).is_file():
-            verify = cert_file()
+        verify = https_verify() if transport is None and base_url.startswith("https") else True
         self._http = httpx.Client(
             base_url=base_url, timeout=10.0, transport=transport, verify=verify
         )

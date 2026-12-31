@@ -17,3 +17,9 @@ def cert_file() -> str:
     if override:
         return override
     return str(Path(__file__).resolve().parents[3] / "backend" / "data" / "certs" / "cert.pem")
+
+
+def https_verify() -> str | bool:
+    """Certificate file for HTTPS checks; normal system check if the file is missing."""
+    path = cert_file()
+    return path if Path(path).is_file() else True

@@ -11,7 +11,8 @@ From the repository root with `.venv` active:
 python scripts/run_backend.py
 ```
 
-Add `--lan` to bind all network addresses so phones on the same Wi-Fi can reach port 8443.
+The server binds all network addresses, so phones on the same Wi-Fi can reach port 8443.
+Add `--local` to accept this PC only.
 Keep the terminal open while you use the API. Press `Ctrl+C` to stop it.
 The certificate is `backend/data/certs/cert.pem` (git-ignored; created on first run).
 Interactive docs: <https://127.0.0.1:8443/docs> (Swagger UI) and

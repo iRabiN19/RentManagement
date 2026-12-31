@@ -2,9 +2,9 @@
 
 Runs at the end of every APK build (scripts/build_mobile.py):
 
-1. Pairing flow (always runs, no phone needed): starts the backend on a free
-   loopback port against the test database and walks the real flow with the
-   desktop side and the phone's own claim function:
+1. Pairing flow (always runs, no phone needed): starts the backend over HTTPS
+   on a free loopback port with the app certificate, against the test database,
+   and walks the real flow with the desktop side and the phone's own claim function:
    - create a pairing code
    - claim the code from the phone side and get a device token
    - confirm the device appears in the device list
@@ -19,8 +19,8 @@ Runs at the end of every APK build (scripts/build_mobile.py):
 Usage:
     python scripts/pairing_smoke.py [path/to/rent-mobile.apk]
 
-Exit code 0 means pass or skip (no test database, no adb device). Exit code 1
-means a check failed.
+Exit code 0 means pass or skip (test database not reachable). Exit code 1 means a
+check failed.
 """
 
 from __future__ import annotations
@@ -101,8 +101,8 @@ def _run_pairing_flow() -> int:
 
     import httpx
     from alembic import command
-    from fastapi.testclient import TestClient
     from alembic.config import Config
+    from fastapi.testclient import TestClient
     from sqlalchemy import text
     from sqlalchemy.engine import make_url
     from sqlalchemy.exc import OperationalError
@@ -159,8 +159,9 @@ def _run_pairing_flow() -> int:
 
     cert_path, key_path, _ = ensure_certificate(default_data_dir())
     server, thread, port = _start_server(app, cert_path, key_path)
-    base = f"https://127.0.0.1:{port}"
-    client = httpx.Client(base_url=base, verify=str(cert_path), timeout=10)
+    client = httpx.Client(
+        base_url=f"https://127.0.0.1:{port}", verify=str(cert_path), timeout=10
+    )
     try:
         response = client.post("/api/v1/setup/owner", json=OWNER)
         _check(response.status_code == 201, "owner setup")
