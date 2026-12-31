@@ -21,6 +21,12 @@ def build_welcome_view(page, state, show) -> ft.Control:
         state["view"] = "diagnostics"
         show()
 
+    def go_pair(e):
+        state["view"] = "pair"
+        show()
+
+    status = state.pop("notice", None) or label(lang, "welcome.status")
+
     return ft.Column(
         [
             ft.Text(label(lang, "welcome.title"), size=32, weight=ft.FontWeight.BOLD, color=TEXT_DARK),
@@ -28,7 +34,7 @@ def build_welcome_view(page, state, show) -> ft.Control:
             glass_panel(
                 ft.Column(
                     [
-                        ft.Text(label(lang, "welcome.status"), size=16, weight=ft.FontWeight.BOLD, color=TEXT_DARK),
+                        ft.Text(status, size=16, weight=ft.FontWeight.BOLD, color=TEXT_DARK),
                         ft.Text(label(lang, "welcome.note"), size=12, color=TEXT_MUTED),
                     ],
                     spacing=4,
@@ -37,25 +43,31 @@ def build_welcome_view(page, state, show) -> ft.Control:
             glass_panel(
                 ft.Row(
                     [
-                        ft.Text(label(lang, "welcome.toggle"), size=16, color=TEXT_DARK),
                         ft.Switch(
+                            label=label(lang, "welcome.toggle"),
+                            label_position=ft.LabelPosition.LEFT,
+                            label_text_style=ft.TextStyle(size=16, color=TEXT_DARK),
                             value=(lang == "en"),
                             on_change=toggle_lang,
                             active_color=BRAND_TEAL,
                             active_track_color=ft.Colors.with_opacity(0.35, BRAND_TEAL),
                             inactive_track_color=ft.Colors.with_opacity(0.18, ft.Colors.BLACK),
+                            expand=True,
                         ),
                     ],
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    width=220,
+                    width=260,
                 ),
                 radius=32,
                 padding=12,
             ),
             ft.Button(
+                content=label(lang, "welcome.pair"),
+                on_click=go_pair,
+                style=ft.ButtonStyle(bgcolor=BRAND_TEAL, color=ft.Colors.WHITE),
+            ),
+            ft.Button(
                 content=label(lang, "welcome.checks"),
                 on_click=go_checks,
-                style=ft.ButtonStyle(bgcolor=BRAND_TEAL, color=ft.Colors.WHITE),
             ),
         ],
         spacing=16,

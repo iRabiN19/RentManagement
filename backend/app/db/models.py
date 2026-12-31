@@ -1,4 +1,4 @@
-"""SQLAlchemy models for the master-data tables (migration 0001)."""
+"""SQLAlchemy models for the RentApp database."""
 
 from datetime import date, datetime
 from decimal import Decimal
@@ -142,6 +142,29 @@ class Agreement(Base, CreatedUpdated):
     tenant: Mapped["Tenant"] = relationship(back_populates="agreements")
     unit: Mapped["Unit"] = relationship(back_populates="agreements")
     rent_changes: Mapped[list["RentChange"]] = relationship(back_populates="agreement")
+
+
+class Device(Base):
+    __tablename__ = "devices"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    paired_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    last_sync_at: Mapped[datetime | None] = mapped_column(DateTime)
+    is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class PairingCode(Base):
+    __tablename__ = "pairing_codes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
 
 class RentChange(Base):

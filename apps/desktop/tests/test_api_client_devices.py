@@ -56,6 +56,26 @@ def test_revoke_device_posts_and_no_content():
     client._http.close()
 
 
+def test_create_pairing_session_posts_and_returns_code():
+    seen = {}
+
+    def handler(request):
+        seen["method"] = request.method
+        seen["path"] = request.url.path
+        seen["auth"] = request.headers.get("authorization")
+        return httpx.Response(
+            201,
+            json={"id": 3, "code": "123456", "expires_at": "2026-12-31T12:05:00"},
+        )
+
+    client = make_client(handler)
+    session = client.create_pairing_session()
+    assert seen == {"method": "POST", "path": "/api/v1/pairing/sessions", "auth": "Bearer tok"}
+    assert session["code"] == "123456"
+    assert session["expires_at"] == "2026-12-31T12:05:00"
+    client._http.close()
+
+
 def test_revoke_device_not_found():
     def handler(request):
         return httpx.Response(404, json={"error": {"code": "DEVICE_NOT_FOUND", "params": {}, "message": "no"}})

@@ -1,10 +1,19 @@
 """App constants and environment settings."""
 
 import os
+from pathlib import Path
 
 APP_VERSION = "0.1.0"
-DEFAULT_API_URL = "http://127.0.0.1:8000"
+DEFAULT_API_URL = "https://127.0.0.1:8443"
 
 
 def api_base_url() -> str:
     return os.environ.get("RENTAPP_API_URL", DEFAULT_API_URL).rstrip("/")
+
+
+def cert_file() -> str:
+    """Path of the app certificate the desktop trusts for HTTPS."""
+    override = os.environ.get("RENTAPP_CERT_FILE")
+    if override:
+        return override
+    return str(Path(__file__).resolve().parents[3] / "backend" / "data" / "certs" / "cert.pem")

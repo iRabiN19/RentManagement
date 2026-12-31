@@ -123,25 +123,27 @@ Backup and restore only work on database names ending in `_dev` or `_test`; `bac
 
 Pinned versions added in Phase 4: sqlalchemy 2.1.10, alembic 1.20.1, pymysql 1.2.4, cryptography 51.0.1, pydantic-settings 2.16.4.
 
-## 5c. API server (Uvicorn)
+## 5c. API server (HTTPS on 8443)
 
 Start the API from the repository root with `.venv` active:
 
 ```powershell
-cd backend
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+python scripts/run_backend.py
 ```
 
-Keep the terminal open. Open <http://127.0.0.1:8000/docs> in a browser.
-Press `Ctrl+C` in the terminal to stop the server.
+The API listens on `https://127.0.0.1:8443` with the app certificate. The first run creates
+`backend/data/certs/cert.pem` and `key.pem` (git-ignored) and prints the certificate
+fingerprint. Open <https://127.0.0.1:8443/docs> in a browser.
+Add `--lan` to bind all network addresses so phones on the same Wi-Fi can connect on
+port 8443. Press `Ctrl+C` in the terminal to stop the server.
 
 Quick check from a second terminal:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
+curl.exe --cacert backend/data/certs/cert.pem https://127.0.0.1:8443/api/v1/health
 ```
 
-Expect `status: ok` and `schema_version: 0001_master_data`. Take a backup with
+Expect `status: ok` and the current schema revision. Take a backup with
 `python scripts/backup_dev.py` before first-run setup or data changes. Endpoints,
 error codes and the Swagger walkthrough are in `docs/API_DOCUMENTATION.md`.
 
@@ -152,11 +154,15 @@ Pinned versions added in Phase 5: fastapi 0.168.5, uvicorn 0.39.0, httpx 0.29.0.
 Two terminals stay open, both with `.venv` active. Terminal 1 runs the API;
 terminal 2 runs the desktop app and talks to that API.
 
-Terminal 1, from `backend/`:
+Terminal 1, from the repository root:
 
 ```powershell
-python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+python scripts/run_backend.py
 ```
+
+The desktop app connects to `https://127.0.0.1:8443` and trusts
+`backend/data/certs/cert.pem` (override with `RENTAPP_CERT_FILE`). Use
+`python scripts/run_backend.py --lan` when a phone must reach the PC.
 
 Terminal 2, from `apps/desktop/` (PowerShell):
 
@@ -176,6 +182,29 @@ desktop app; press `Ctrl+C` in terminal 1 to stop the API.
 Settings are stored in the `app_settings` table and served by
 `GET/PUT /api/v1/settings`; the desktop Settings screen edits them. Endpoints and
 error codes are in `docs/API_DOCUMENTATION.md`.
+
+### Phone pairing in development (HTTPS only)
+
+The PC and the phone use one HTTPS path: TCP port 8443 with the app certificate
+`backend/data/certs/cert.pem`. There is no plain HTTP path.
+
+1. Start the API with LAN access: `python scripts/run_backend.py --lan` (it prints the
+   certificate fingerprint).
+2. Start the desktop app, log in, open Devices, and press Connect phone. The dialog shows
+   the 6-digit code, the PC address (`<LAN IP>:8443`), the certificate fingerprint and the
+   countdown.
+3. On the phone, open GharBhada, press Pair with PC, and type the PC address, port 8443
+   and the 6-digit code.
+4. Press Pair. On the first pairing with this PC, the phone shows the certificate
+   fingerprint. Check that it matches the fingerprint in the desktop dialog, then press
+   "They match - pair".
+5. The phone sends the code and keeps the device token over HTTPS. It saves the
+   fingerprint and rejects a different PC certificate on later calls. If the PC
+   certificate changed (for example after `backend/data/certs/` was deleted), the phone
+   blocks pairing and offers "Forget saved certificate".
+
+If the phone shows "Cannot reach the PC": check `--lan`, the same Wi-Fi, and the Windows
+Firewall rule for TCP 8443.
 
 Pinned version added in Phase 6: flet 1.2.2 (used by the desktop and mobile apps).
 
@@ -301,7 +330,7 @@ Run all scripts from the repository root with `.venv` active.
 | Script | Command | What it does |
 |---|---|---|
 | `scripts/build_mobile.py` | `python scripts/build_mobile.py` | Builds the APK in one command and prints its path, size and SHA-1. Runs `pairing_smoke.py` at the end (best effort). |
-| `scripts/pairing_smoke.py` | `python scripts/pairing_smoke.py` | Pairing smoke test for the APK (install, type code, confirm device, revoke, confirm rejection). Skips when no device is connected. |
+| `scripts/pairing_smoke.py` | `python scripts/pairing_smoke.py` | Pairing smoke test (D-44). Runs the pairing flow against the test database (create code, claim, device list, reuse rejected, revoke, token rejected). With an adb device it also installs the APK, opens it and checks that it does not crash. Skips the flow if the test database is down and skips the device check if no device is connected. |
 | `scripts/reset_dev.py` | `python scripts/reset_dev.py` | Clears `pairing_codes`, `user_sessions` and `devices` in a `_dev` or `_test` database for Phase 8 tests. Keeps users, settings, master data and the TLS certificate. Refuses other databases. Restart the backend after a reset. |
 | `scripts/backup_drill.py` | `python scripts/backup_drill.py` | Proves backup and restore work. It uses the test database (`rentdb_dev_test`), inserts a marker row, backs up, deletes the row, restores, checks the row is back, then cleans up. Prints `BACKUP DRILL OK`. |
 | `scripts/backup_dev.py` | `python scripts/backup_dev.py` | Saves a SQL file of the dev or test database into `backups/dev/`. |

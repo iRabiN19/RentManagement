@@ -1,31 +1,227 @@
-"""Pairing smoke test for the mobile APK.
+"""Pairing smoke test for the mobile APK (decision D-44).
 
-Runs on every APK build (best effort). It checks the pairing flow end to end:
-1. Install the latest APK on a connected emulator or phone.
-2. Open the app and enter a typed pairing code.
-3. Confirm the device appears on the PC.
-4. Revoke the device on the PC.
-5. Confirm the phone is rejected after revoke.
+Runs at the end of every APK build (scripts/build_mobile.py):
+
+1. Pairing flow (always runs, no phone needed): starts the backend on a free
+   loopback port against the test database and walks the real flow with the
+   desktop side and the phone's own claim function:
+   - create a pairing code
+   - claim the code from the phone side and get a device token
+   - confirm the device appears in the device list
+   - confirm the phone token passes the device gate before revoke
+   - confirm a used code cannot be claimed again
+   - revoke the device and confirm the phone token is now rejected
+2. Device check (always runs): uses a connected adb device, or starts the
+   `rentapp_test` emulator when none is connected. Installs the APK, opens it
+   and confirms the app process stays alive with no crash. If no device is
+   connected and the emulator cannot start, the check fails (exit code 1).
 
 Usage:
     python scripts/pairing_smoke.py [path/to/rent-mobile.apk]
 
-If no device is connected (no `adb` device), the script prints a skip message and
-exits 0, so builds without an emulator are not broken.
-
-Pairing screens are added in Phase 8. Until then, steps 2-5 print TODO and exit 0.
+Exit code 0 means pass or skip (no test database, no adb device). Exit code 1
+means a check failed.
 """
 
 from __future__ import annotations
 
 import os
 import shutil
+import socket
 import subprocess
 import sys
+import threading
+import time
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_APK = ROOT / "apps" / "mobile" / "build" / "apk" / "rent-mobile.apk"
+EMULATOR_AVD = "rentapp_test"
+EMULATOR_BOOT_TIMEOUT = 180
+TABLES_IN_DELETE_ORDER = (
+    "pairing_codes",
+    "devices",
+    "rent_changes",
+    "agreements",
+    "units",
+    "properties",
+    "tenants",
+    "app_settings",
+    "user_sessions",
+    "users",
+)
+OWNER = {"username": "smoke_owner", "display_name": "Smoke Owner", "password": "smoke-password-1"}
+
+
+def _check(condition: bool, message: str) -> None:
+    if not condition:
+        raise RuntimeError(message)
+    print(f"  OK  {message}")
+
+
+def _clean_test_tables(engine) -> None:
+    from sqlalchemy import inspect, text
+
+    existing = set(inspect(engine).get_table_names())
+    with engine.begin() as connection:
+        for table in TABLES_IN_DELETE_ORDER:
+            if table in existing:
+                connection.execute(text(f"DELETE FROM {table}"))
+
+
+def _start_server(app, cert_path, key_path):
+    import uvicorn
+
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    config = uvicorn.Config(
+        app,
+        host="127.0.0.1",
+        port=port,
+        log_level="warning",
+        ssl_certfile=str(cert_path),
+        ssl_keyfile=str(key_path),
+    )
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    deadline = time.time() + 15
+    while not server.started and time.time() < deadline:
+        time.sleep(0.1)
+    if not server.started:
+        raise RuntimeError("backend did not start")
+    return server, thread, port
+
+
+def _run_pairing_flow() -> int:
+    sys.path.insert(0, str(ROOT / "backend"))
+    sys.path.insert(0, str(ROOT / "apps" / "mobile"))
+
+    import httpx
+    from alembic import command
+    from fastapi.testclient import TestClient
+    from alembic.config import Config
+    from sqlalchemy import text
+    from sqlalchemy.engine import make_url
+    from sqlalchemy.exc import OperationalError
+    from sqlalchemy.orm import Session
+
+    from app.api import pairing as pairing_api
+    from app.api.auth import get_throttle
+    from app.api.deps import get_db
+    from app.api.pairing import get_pairing_throttle
+    from app.config import settings
+    from app.db.session import make_engine
+    from app.main import create_app
+    from app.security.certs import default_data_dir, ensure_certificate
+    from app.security.throttle import LoginThrottle
+
+    url = os.environ.get("DATABASE_URL_OVERRIDE") or settings.test_database_url()
+    name = make_url(url).database or ""
+    if not name.endswith("_test"):
+        raise RuntimeError(f"Refusing to run the pairing smoke test on database '{name}'")
+    os.environ["DATABASE_URL_OVERRIDE"] = url
+
+    alembic_config = Config(str(ROOT / "backend" / "alembic.ini"))
+    alembic_config.set_main_option(
+        "script_location", str(ROOT / "backend" / "app" / "migrations")
+    )
+    command.upgrade(alembic_config, "head")
+
+    engine = make_engine(url)
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except OperationalError:
+        print("  SKIP  test database is not reachable")
+        engine.dispose()
+        return 0
+
+    _clean_test_tables(engine)
+    app = create_app()
+
+    def override_get_db():
+        session = Session(engine)
+        try:
+            yield session
+        finally:
+            session.close()
+
+    # The claim runs on loopback in this test, so no LAN address is needed.
+    pairing_api.lan_ipv4 = lambda: "127.0.0.1"
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_throttle] = lambda: LoginThrottle()
+    app.dependency_overrides[get_pairing_throttle] = lambda: LoginThrottle()
+
+    from src.views.pairing_view import claim_device
+
+    cert_path, key_path, _ = ensure_certificate(default_data_dir())
+    server, thread, port = _start_server(app, cert_path, key_path)
+    base = f"https://127.0.0.1:{port}"
+    client = httpx.Client(base_url=base, verify=str(cert_path), timeout=10)
+    try:
+        response = client.post("/api/v1/setup/owner", json=OWNER)
+        _check(response.status_code == 201, "owner setup")
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"username": OWNER["username"], "password": OWNER["password"]},
+        )
+        _check(response.status_code == 200, "desktop login")
+        headers = {"Authorization": f"Bearer {response.json()['token']}"}
+
+        response = client.post("/api/v1/pairing/sessions", headers=headers)
+        _check(response.status_code == 201, "pairing code created")
+        code = response.json()["code"]
+
+        # The phone claim runs over HTTPS and checks the PC certificate fingerprint.
+        claim = claim_device("127.0.0.1", port, code, "Smoke phone")
+        token = claim["device_token"]
+        _check(bool(claim.get("device_id") and token), "phone claimed the code")
+
+        devices = client.get("/api/v1/devices", headers=headers).json()["items"]
+        _check(
+            any(d["id"] == claim["device_id"] and not d["is_revoked"] for d in devices),
+            "device appears in the device list",
+        )
+
+        # Send a pairing-claim-like check from a non-loopback address so the
+        # device gate runs. Before revoke the token passes the gate, then the
+        # request stops at the bearer-auth check with 401 NOT_AUTHENTICATED.
+        with TestClient(app, client=("192.0.2.10", 50000)) as remote:
+            response = remote.get("/api/v1/devices", headers={"X-Device-Token": token})
+            _check(
+                response.status_code == 401
+                and response.json()["error"]["code"] == "NOT_AUTHENTICATED",
+                "phone token passes the device gate before revoke",
+            )
+
+            try:
+                claim_device("127.0.0.1", port, code, "Smoke phone")
+                _check(False, "used code is rejected")
+            except RuntimeError as exc:
+                _check(str(exc) == "PAIR_CODE_USED", "used code is rejected")
+
+            response = client.post(
+                f"/api/v1/devices/{claim['device_id']}/revoke", headers=headers
+            )
+            _check(response.status_code == 204, "device revoked")
+
+            response = remote.get("/api/v1/devices", headers={"X-Device-Token": token})
+            _check(
+                response.status_code == 403
+                and response.json()["error"]["code"] == "DEVICE_REVOKED",
+                "phone token is rejected after revoke",
+            )
+        print("pairing smoke: pairing flow OK")
+        return 0
+    finally:
+        client.close()
+        server.should_exit = True
+        thread.join(timeout=5)
+        _clean_test_tables(engine)
+        engine.dispose()
 
 
 def _adb_exe() -> str:
@@ -44,29 +240,122 @@ def _adb(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run([_adb_exe(), *args], capture_output=True, text=True)
 
 
+def _connected_devices() -> list[str]:
+    devices = _adb("devices").stdout
+    return [
+        line.split()[0]
+        for line in devices.splitlines()[1:]
+        if line.strip() and not line.startswith("List")
+    ]
+
+
+def _start_emulator() -> subprocess.Popen | None:
+    """Start the test emulator headless, wait until Android has booted."""
+    android_home = os.environ.get("ANDROID_HOME") or str(Path.home() / "Android" / "sdk")
+    emulator = Path(android_home) / "emulator" / ("emulator.exe" if os.name == "nt" else "emulator")
+    if not emulator.is_file():
+        print(f"  no emulator program at {emulator}")
+        return None
+    avds = subprocess.run(
+        [str(emulator), "-list-avds"], capture_output=True, text=True
+    ).stdout.split()
+    if EMULATOR_AVD not in avds:
+        print(f"  no AVD named {EMULATOR_AVD}")
+        return None
+    print(f"  starting emulator {EMULATOR_AVD}")
+    process = subprocess.Popen(
+        [
+            str(emulator),
+            "-avd",
+            EMULATOR_AVD,
+            "-no-window",
+            "-no-audio",
+            "-no-boot-anim",
+            "-gpu",
+            "swiftshader_indirect",
+            "-no-snapshot-save",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    deadline = time.time() + EMULATOR_BOOT_TIMEOUT
+    while time.time() < deadline:
+        if process.poll() is not None:
+            print("  emulator exited before boot")
+            return None
+        if _adb("shell", "getprop", "sys.boot_completed").stdout.strip() == "1":
+            return process
+        time.sleep(3)
+    print("  emulator did not finish booting in time")
+    return None
+
+
+def _package_and_activity() -> tuple[str, str]:
+    data = tomllib.loads((ROOT / "apps" / "mobile" / "pyproject.toml").read_text(encoding="utf-8"))
+    flet = data.get("tool", {}).get("flet", {})
+    package = f"{flet.get('org', '')}.{data['project']['name'].replace('-', '_')}"
+    return package, f"{package}/.MainActivity"
+
+
+def _run_device_check(apk: Path) -> int:
+    started_emulator = None
+    if not _connected_devices():
+        started_emulator = _start_emulator()
+        if started_emulator is None or not _connected_devices():
+            print("  FAIL  no adb device connected and the emulator did not start")
+            return 1
+    try:
+        package, activity = _package_and_activity()
+        print(f"  installing {apk}")
+        result = _adb("install", "-r", str(apk))
+        if result.returncode != 0:
+            print("  FAIL  install failed")
+            print(result.stderr or result.stdout)
+            return 1
+        print("  OK  install")
+
+        _adb("logcat", "-c")
+        result = _adb("shell", "am", "start", "-W", "-n", activity)
+        if result.returncode != 0 or "Error" in result.stdout:
+            print("  FAIL  app did not start")
+            print(result.stdout or result.stderr)
+            return 1
+        time.sleep(5)
+
+        if not _adb("shell", "pidof", package).stdout.strip():
+            print("  FAIL  app process is not running")
+            return 1
+        print("  OK  app opened and stays running")
+
+        crashes = _adb("logcat", "-d", "-s", "AndroidRuntime:E").stdout
+        if "FATAL EXCEPTION" in crashes:
+            print("  FAIL  app crashed (see logcat)")
+            print(crashes)
+            return 1
+        print("  OK  no crash in logcat")
+        return 0
+    finally:
+        if started_emulator is not None:
+            _adb("emu", "kill")
+            started_emulator.wait(timeout=30)
+
+
 def main() -> int:
     apk = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_APK
-    if not apk.is_file():
-        print(f"pairing smoke: APK not found at {apk}; skipping")
-        return 0
-
-    devices = _adb("devices").stdout
-    online = [line for line in devices.splitlines()[1:] if line.strip() and not line.startswith("List")]
-    if not online:
-        print("pairing smoke: no adb device connected; skipping")
-        return 0
-
-    print(f"pairing smoke: installing {apk}")
-    result = _adb("install", "-r", str(apk))
-    if result.returncode != 0:
-        print("pairing smoke: install failed")
-        print(result.stderr or result.stdout)
+    print("pairing smoke: pairing flow")
+    try:
+        result = _run_pairing_flow()
+    except Exception as exc:
+        print(f"  FAIL  pairing flow: {exc}")
         return 1
-    print("pairing smoke: install OK")
+    if result != 0:
+        return result
 
-    # Phase 8 pairing steps are not implemented yet.
-    print("pairing smoke: pairing steps are TODO (Phase 8 not started); skipping flow")
-    return 0
+    if not apk.is_file():
+        print(f"pairing smoke: APK not found at {apk}; skipping device check")
+        return 0
+    print("pairing smoke: device check")
+    return _run_device_check(apk)
 
 
 if __name__ == "__main__":

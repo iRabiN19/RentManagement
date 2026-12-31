@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     db_password: SecretStr = SecretStr("")
     db_name: str = "rentdb_dev"
     api_host: str = "127.0.0.1"
-    api_port: int = 8000
+    api_port: int = 8443
     mysql_bin_dir: str = ""
 
     def _url_for(self, name: str) -> str:

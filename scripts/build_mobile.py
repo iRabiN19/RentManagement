@@ -160,12 +160,12 @@ def main() -> None:
     print(f"  sha1:  {_sha1(apk)}")
     _verify_signer(apk)
 
-    # Best-effort pairing smoke test (skips when no device is connected).
+    # Pairing smoke test: pairing flow plus the emulator device check. A failure
+    # fails the build.
     smoke = ROOT / "scripts" / "pairing_smoke.py"
-    if smoke.is_file():
-        print()
-        print("Running pairing smoke test...")
-        subprocess.run([sys.executable, str(smoke), str(apk)], check=False)
+    print()
+    print("Running pairing smoke test...")
+    subprocess.run([sys.executable, str(smoke), str(apk)], check=True)
 
 
 if __name__ == "__main__":

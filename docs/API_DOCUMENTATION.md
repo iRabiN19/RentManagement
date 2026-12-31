@@ -1,6 +1,6 @@
 # API Documentation
 
-The FastAPI backend is served by Uvicorn on `http://127.0.0.1:8000` in development.
+The FastAPI backend is served by Uvicorn over HTTPS on `https://127.0.0.1:8443` in development.
 All routes are under `/api/v1` and use JSON only.
 
 ## Start and stop (development)
@@ -8,13 +8,14 @@ All routes are under `/api/v1` and use JSON only.
 From the repository root with `.venv` active:
 
 ```powershell
-cd backend
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+python scripts/run_backend.py
 ```
 
+Add `--lan` to bind all network addresses so phones on the same Wi-Fi can reach port 8443.
 Keep the terminal open while you use the API. Press `Ctrl+C` to stop it.
-Interactive docs: <http://127.0.0.1:8000/docs> (Swagger UI) and
-<http://127.0.0.1:8000/openapi.json>.
+The certificate is `backend/data/certs/cert.pem` (git-ignored; created on first run).
+Interactive docs: <https://127.0.0.1:8443/docs> (Swagger UI) and
+<https://127.0.0.1:8443/openapi.json>.
 
 ## Local-only rule
 
@@ -148,7 +149,7 @@ No secrets belong in settings.
 ## Try it with PowerShell
 
 ```powershell
-$base = "http://127.0.0.1:8000/api/v1"
+$base = "https://127.0.0.1:8443/api/v1"
 Invoke-RestMethod "$base/health"
 
 # First run only:

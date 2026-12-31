@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.errors import ApiError
 from app.db.base import utcnow
 from app.db.session import SessionLocal
-from app.db.models import User, UserSession
+from app.db.models import Device, User, UserSession
 from app.security.passwords import MIN_PASSWORD_LENGTH
 from app.security.tokens import hash_token
 
@@ -35,12 +35,24 @@ def is_loopback(request: Request) -> bool:
     return host in {"127.0.0.1", "::1", "testclient"}
 
 
-def loopback_guard(request: Request) -> None:
-    """Non-local callers need a device token; none exist until Phase 8."""
-    if not is_loopback(request):
+ALLOWED_NON_LOOPBACK_PATHS = {"/api/v1/pairing/claim"}
+
+
+def loopback_guard(request: Request, db: Session = Depends(get_db)) -> None:
+    """Non-local callers need a valid, non-revoked device token."""
+    if is_loopback(request):
+        return
+    if request.url.path in ALLOWED_NON_LOOPBACK_PATHS:
+        return
+    token = request.headers.get("X-Device-Token")
+    if not token:
         raise ApiError(
             401, "DEVICE_TOKEN_REQUIRED", "Device token required for non-local requests"
         )
+    device = db.scalar(select(Device).where(Device.token_hash == hash_token(token)))
+    if device is None or device.is_revoked:
+        raise ApiError(403, "DEVICE_REVOKED", "This device is no longer paired")
+    request.state.device = device
 
 
 @dataclass

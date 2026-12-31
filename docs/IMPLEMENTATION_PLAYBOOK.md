@@ -40,6 +40,7 @@ Full templates are in **HANDOVER_PROTOCOL.md**. The short version:
 
 Rules that keep the project safe:
 
+- **Emulation run is required.** Before any phase or feature is called complete, run it in emulation: the APK on the `rentapp_test` Android emulator, and the desktop app opened on screen. Record what you saw (screen, dialog, numbers) in the handover. No emulator run means not done. The APK build runs this check itself (`scripts/pairing_smoke.py` starts the emulator when no device is connected) and fails if the check fails.
 - Paste the prompt **unchanged**. If you need to add something, write it at the top as "Extra facts from the owner:".
 - Paste the handover **unchanged**. Your own notes go in the "My notes" line.
 - One fix round = one message = one new handover.

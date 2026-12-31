@@ -43,6 +43,7 @@ Branch/commit: <branch> · Date: <YYYY-MM-DD>
 5. Tests performed
    - Automated: <which test files / test names, and the command to run them>
    - Manual: <what you clicked or called and what you expected>
+   - Emulation run (required): <phone APK on the `rentapp_test` emulator: what you installed, opened and saw; desktop app: screen or dialog opened and seen. Write "none" only if the change does not touch that app.>
 
 6. Test results
    - Result line: <passed>/<total> passed, <failed> failed
@@ -185,3 +186,4 @@ Continue with the phase prompt. Return the full 10-point handover when done.
 6. Never proceed to a new phase while a critical issue from the previous phase is open. Critical = money wrong, data lost, secret exposed, or a security control missing.
 7. Keep a copy of every handover you send. The handover is the history of the project, and PHASE_PROGRESS.md is only its summary.
 8. Never paste passwords, `.env` contents, tokens or real tenant personal data into either chat.
+9. A phase or feature is not complete without an emulation run. Evidence is required: the APK installed and checked on the `rentapp_test` emulator, and the desktop app opened and checked on screen. A handover without that evidence gets Fix needed.

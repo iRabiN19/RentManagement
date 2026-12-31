@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from src.config import api_base_url
+from src.config import api_base_url, cert_file
 
 BACKEND_DIR = Path(__file__).resolve().parents[3] / "backend"
 
@@ -17,8 +17,13 @@ def wait_for_health(base_url: str, timeout_seconds: float = 20.0) -> bool:
     """Poll /health twice per second until it answers 200 or the timeout ends."""
     deadline = time.monotonic() + timeout_seconds
     while time.monotonic() < deadline:
+        verify: bool | str = True
+        if base_url.startswith("https") and Path(cert_file()).is_file():
+            verify = cert_file()
         try:
-            response = httpx.get(f"{base_url.rstrip('/')}/api/v1/health", timeout=1.0)
+            response = httpx.get(
+                f"{base_url.rstrip('/')}/api/v1/health", timeout=1.0, verify=verify
+            )
             if response.status_code == 200:
                 return True
         except httpx.HTTPError:
@@ -43,8 +48,14 @@ def start_backend_thread(base_url: str | None = None) -> threading.Thread:
 
     parsed = urlparse(base_url or api_base_url())
     host = parsed.hostname or "127.0.0.1"
-    port = parsed.port or 8000
-    config = uvicorn.Config(app, host=host, port=port, log_level="warning")
+    port = parsed.port or 8443
+    ssl_args: dict[str, str] = {}
+    if parsed.scheme == "https":
+        from app.security.certs import default_data_dir, ensure_certificate
+
+        cert_path, key_path, _ = ensure_certificate(default_data_dir())
+        ssl_args = {"ssl_certfile": str(cert_path), "ssl_keyfile": str(key_path)}
+    config = uvicorn.Config(app, host=host, port=port, log_level="warning", **ssl_args)
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, name="rentapp-backend", daemon=True)
     thread.start()

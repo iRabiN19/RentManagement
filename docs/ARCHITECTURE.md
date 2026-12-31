@@ -153,7 +153,7 @@ Dependency direction (enforced by a Phase 17 review):
 
 | Situation | Backend | Desktop UI | Phone |
 |---|---|---|---|
-| Development (daily coding) | `uvicorn app.main:app --reload` in its own terminal, binds `127.0.0.1:8443` | `flet run main.py` with env `RENTAPP_EXTERNAL_BACKEND=1`, connects to 127.0.0.1 | `flet run` on the phone in dev, or APK pointing at PC LAN address |
+| Development (daily coding) | `python scripts/run_backend.py` in its own terminal, HTTPS on `127.0.0.1:8443` (`--lan` binds the Wi-Fi address) | `flet run main.py` with env `RENTAPP_EXTERNAL_BACKEND=1`, connects to `https://127.0.0.1:8443` and trusts the app certificate file | APK on the same Wi-Fi, HTTPS to the PC LAN address on 8443, certificate pinned by fingerprint (typed code: TOFU confirmation) |
 | Packaged desktop (production) | Started automatically by the desktop app as a **background thread** inside the same process (`uvicorn.Server(...).run()` in a daemon thread) | Normal app window | APK, paired |
 | Status | "Backend" is just the API server | | |
 
@@ -257,7 +257,7 @@ Cardinality rules:
 | `users` | id, username (unique), display_name, password_hash, is_active | First-run creates owner account; disabled users cannot log in, their name stays on records. |
 | `user_sessions` | id, user_id, token_hash (unique), device_id (nullable), created_at, expires_at, revoked_at | 30-day expiry; phone sessions are tied to a device, so revoking a device kills its sessions too. |
 | `devices` | id, name, token_hash (unique), paired_at, last_sync_at, is_revoked, revoked_at | Only hashes of device tokens are stored. |
-| `pairing_codes` | id, code_hash, purpose (`pair`), expires_at (now + 2 min), used_at, created_by | Single use; expired and used codes are refused; old rows purged after 7 days. |
+| `pairing_codes` | id, code_hash, expires_at (now + 5 min), used_at, created_by, created_at | Single use; expired and used codes are refused; old rows purged after 7 days. |
 | `app_settings` | key (PK), value (JSON), updated_at, updated_by | Keys: language default, calendar default, default_due_day_bs, remind_days, electricity_rate_per_unit (default 15), landlord_name/address/phone, backup_folder, backup_hour, allow_lan. |
 | `properties` | id, name, address, notes, is_archived, audit | |
 | `units` | id, property_id, label, unit_type (`flat`/`house`/`shop`), floor, notes, is_archived | `UNIQUE(property_id, label)` among non-archived. Occupancy is **derived** from the active agreement, never stored as editable truth. |
@@ -466,7 +466,7 @@ Out of v1 per requirements: expenses, owners, late-fee rules, payment methods ot
 {"v":1,"h":"192.168.1.23","p":8443,"c":"K7M4-2QPD","f":"3b1e...9a","e":1798260000}
 ```
 
-`h` host, `p` port, `c` one-time code, `f` SHA-256 fingerprint of the server certificate, `e` expiry (Unix time, now + 120 s). It contains **no permanent credential**. The QR is drawn on the desktop screen by `qrcode`; it is not written to disk or logs.
+`h` host, `p` port, `c` one-time code, `f` SHA-256 fingerprint of the server certificate, `e` expiry (Unix time, now + 300 s). It contains **no permanent credential**. The QR is drawn on the desktop screen by `qrcode`; it is not written to disk or logs.
 
 ### 8.2 Pairing sequence
 
@@ -499,7 +499,7 @@ Desktop                         Backend                       Phone
 - **Certificate pinning:** before the claim call, the phone checks that the TLS certificate fingerprint equals `f` from the QR, and remembers `f` for the server URL. Subsequent connections compare the live certificate fingerprint with the pinned value. CA-based checks are not used (the certificate is self-signed). The desktop pins the same fingerprint at first run from its local cert file.
 - **Typed code without QR (TOFU, D-24):** the phone connects, reads the live certificate fingerprint, shows it grouped in fours, and asks the person to compare it with the fingerprint on the desktop Devices screen. Only after "They match" does the phone save the fingerprint and send the claim. Later connections are normal pin checks, and reconnect never offers TOFU.
 - **Certificate contents:** self-signed, RSA 2048 or ECDSA P-256, 10-year validity, SANs: `localhost`, `127.0.0.1`, PC hostname, and the current LAN IP. It is generated once and kept. A changed LAN IP does **not** regenerate it (that would break pinning).
-- **Expiry and single use:** the code row gets `expires_at = now + 2 min`. `claim` refuses expired or already-used codes. A new QR replaces the old one. Polling tells the desktop when the phone has claimed it, and the QR disappears from the screen.
+- **Expiry and single use:** the code row gets `expires_at = now + 5 min`. `claim` refuses expired or already-used codes. A new QR replaces the old one. Polling tells the desktop when the phone has claimed it, and the QR disappears from the screen.
 - **Reconnect:** separate payload with `"reconnect": true` and no code. The phone updates its stored server URL after checking the fingerprint (same cert) and calling `/auth/me` with its existing device token. The desktop polls nothing; the phone just starts syncing.
 - **Revocation:** desktop revokes the device → device token fail, sessions of that device revoked → phone's next call gets 401 with code `DEVICE_REVOKED` → phone clears the token, keeps its local data read-only, shows "Pair again".
 - **Failure messages:** `PAIR_CODE_EXPIRED`, `PAIR_CODE_USED`, `PAIR_CODE_INVALID`, `PAIR_UNREACHABLE` (client-side network error), `PAIR_CERT_MISMATCH` (client-side pin failure — never continue), `DEVICE_REVOKED`, `RATE_LIMITED`, each with en/ne text in `rentcore.messages`.
@@ -697,7 +697,7 @@ Display: views call formatters with the user's chosen calendar and language
 
 | Environment | Database | Server | Purpose |
 |---|---|---|---|
-| **Development** | `rentdb_dev` on local MySQL; seed script with fake data | `uvicorn --reload`, `127.0.0.1:8443`, HTTP allowed only in dev? No — HTTPS with the dev cert always, so code paths are identical | Daily coding, learning, phases |
+| **Development** | `rentdb_dev` on local MySQL; seed script with fake data | `python scripts/run_backend.py`, HTTPS `127.0.0.1:8443` with the app cert always (`--lan` for phones), so code paths are identical to production | Daily coding, learning, phases |
 | **Testing** | `rentdb_test` (pytest creates/drops schema per run; or SQLite for pure unit tests of `rentcore`) | In-process `TestClient` | Automated tests |
 | **Production** | `rentdb` on local MySQL | In-process thread inside packaged desktop app, HTTPS `0.0.0.0:8443` (LAN) | Real use on your PC |
 

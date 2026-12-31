@@ -20,6 +20,8 @@ from app.security.throttle import LoginThrottle
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 TABLES_IN_DELETE_ORDER = [
+    "pairing_codes",
+    "devices",
     "rent_changes",
     "agreements",
     "units",
