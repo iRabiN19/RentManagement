@@ -4,6 +4,8 @@ Newest first. One line per phase and per fix.
 
 ## Unreleased
 
+- Phase 9 — properties, units, tenants and open-ended agreements: `/properties`, `/properties/{id}/units`, `/units`, `/tenants`, `/agreements` routes with services, strict request schemas, derived occupancy, archive rules, locked agreement start, opening balance and charge ticks, terminate, and desktop Properties, Tenants, Start agreement and Agreement detail screens with shared form helpers.
+
 - Phase 8 (in progress) — HTTPS backend launcher on port 8443 with the app certificate (`scripts/run_backend.py`, port from `API_PORT`, LAN bind by default, `--local` for this PC only); migration `0002_devices_pairing` (`devices`, `pairing_codes`); pairing endpoints (`/pairing/sessions`, `/pairing/claim`, `/devices`, `/devices/{id}/revoke`); device-token gate for non-local callers; desktop Devices screen with Connect phone dialog showing host, port, code and certificate fingerprint; phone pairing screen with first-use fingerprint match and pinned HTTPS client (`pc_client.py`, `paired_request`); pairing smoke test over HTTPS (in-process and 8443 listener) run by the APK build; firewall setup script `scripts/setup_firewall.ps1`; APK rebuilds recorded in `docs/APK_UPDATE_LOG.md`.
 
 - Phase 6 — `/health` now returns `setup_required`; `GET/PUT /api/v1/settings` with a key whitelist, defaults and validation; Flet 1.2 desktop app in `apps/desktop/` with API client, retry screen, first-run setup, login, navigation shell with placeholders, working Settings screen (general, change password, About), logout, labels dictionary and in-process backend runner.

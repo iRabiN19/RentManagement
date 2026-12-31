@@ -5,9 +5,15 @@ import flet as ft
 from src.api_client import ApiClient, ApiError, ApiUnreachable
 from src.labels import label
 from src.state import AppState
+from src.views.agreement_detail_view import build_agreement_detail_view
 from src.views.devices_view import build_devices_view
 from src.views.placeholder_view import build_placeholder_view
+from src.views.properties_view import build_properties_view
+from src.views.property_detail_view import build_property_detail_view
 from src.views.settings_view import build_settings_view
+from src.views.start_agreement_view import build_start_agreement_view
+from src.views.tenant_detail_view import build_tenant_detail_view
+from src.views.tenants_view import build_tenants_view
 
 NAV_ITEMS = [
     ("dashboard", ft.Icons.DASHBOARD),
@@ -24,12 +30,49 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
     title = ft.Text(label("nav.dashboard"), size=22, weight=ft.FontWeight.BOLD)
     content = ft.Column(controls=[], expand=True, scroll=ft.ScrollMode.AUTO, spacing=12)
 
+    def navigate(view: str, **params) -> None:
+        if view == "properties":
+            title.value = label("nav.properties")
+            control = build_properties_view(page, state, navigate)
+        elif view == "property_detail":
+            title.value = label("properties.detail.title")
+            control = build_property_detail_view(page, state, navigate, params["property_id"])
+        elif view == "tenants":
+            title.value = label("nav.tenants")
+            control = build_tenants_view(page, state, navigate)
+        elif view == "tenant_detail":
+            title.value = label("tenants.detail.title")
+            control = build_tenant_detail_view(page, state, navigate, params["tenant_id"])
+        elif view == "start_agreement":
+            title.value = label("start.heading")
+            control = build_start_agreement_view(
+                page,
+                state,
+                navigate,
+                unit_id=params.get("unit_id"),
+                tenant_id=params.get("tenant_id"),
+                back_property=params.get("back_property"),
+            )
+        elif view == "agreement_detail":
+            title.value = label("agreements.detail.title")
+            control = build_agreement_detail_view(page, state, navigate, params["agreement_id"])
+        else:
+            title.value = label(f"nav.{view}")
+            control = build_placeholder_view(view)
+        content.controls[:] = [control]
+        page.update()
+
     def page_control(index: int) -> ft.Control:
-        if NAV_ITEMS[index][0] == "settings":
+        key = NAV_ITEMS[index][0]
+        if key == "settings":
             return build_settings_view(page, state)
-        if NAV_ITEMS[index][0] == "devices":
+        if key == "devices":
             return build_devices_view(page, state)
-        return build_placeholder_view(NAV_ITEMS[index][0])
+        if key == "properties":
+            return build_properties_view(page, state, navigate)
+        if key == "tenants":
+            return build_tenants_view(page, state, navigate)
+        return build_placeholder_view(key)
 
     def on_nav_change(e) -> None:
         index = int(e.control.selected_index)

@@ -145,6 +145,14 @@ Rebuild from the clean working tree at commit `b6dec02`.
 - This build adds glass-style panels and the gradient background. It was installed on the `rentapp_test` emulator and the checks passed (see `docs/PHONE_VERIFICATION.md`).
 - On-phone install and the App info device line are awaiting owner confirmation.
 
+## Phase 9 notes (2026-12-31)
+
+- Request bodies reject unknown fields with `422 VALIDATION_ERROR`; agreement `PATCH` cannot change rent, status, tenant, unit or creator.
+- Unit labels are unique per property including archived units (the database unique constraint covers all rows). Refused with `409 UNIT_LABEL_TAKEN`.
+- Starting an agreement locks the unit row. Terminating an agreement leaves the tenant Active until the tenant is archived separately.
+- Agreement dates are typed as AD `YYYY-MM-DD` text fields labelled `(AD)` in the desktop app; the BS picker arrives in Phase 13.
+- Desktop walk on the dev stack (test DB): created property "Ghar 1" and unit "Flat 2B" through the dialogs, saw occupancy `2/2` and `Occupied — Sita Sharma` / `Occupied — Hari Thapa`, tenant list and detail current agreement card, start agreement form with due day 5 prefilled, and agreement detail with `Rs 9,000`, charge lines and Phase 10 placeholders. One layout bug found and fixed: charge lines in the tenant agreement card were raw strings instead of `ft.Text` (showed a grey error block).
+
 ## Phase 8 rebuild result (2026-12-31, commit 1d99be2)
 
 Rebuild from the clean working tree at commit `1d99be2`.

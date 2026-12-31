@@ -56,6 +56,13 @@ Every error, including 404, 422 and 500, has this shape:
 | `PAIR_CODE_EXPIRED` | 400 | The pairing code is older than 5 minutes. |
 | `DEVICE_REVOKED` | 403 | The `X-Device-Token` is unknown or the device was revoked. |
 | `DEVICE_NOT_FOUND` | 404 | No device with that id on revoke. |
+| `PROPERTY_NOT_FOUND`, `UNIT_NOT_FOUND`, `TENANT_NOT_FOUND`, `AGREEMENT_NOT_FOUND` | 404 | Unknown id. |
+| `PROPERTY_NAME_TAKEN`, `UNIT_LABEL_TAKEN` | 409 | Active property name, or unit label in the same property, already exists (case-insensitive). |
+| `PROPERTY_HAS_ACTIVE_AGREEMENT`, `UNIT_HAS_ACTIVE_AGREEMENT`, `TENANT_HAS_ACTIVE_AGREEMENT` | 409 | Archive refused because an active agreement exists. |
+| `UNIT_OCCUPIED` | 409 | Starting a second active agreement on a unit. |
+| `PROPERTY_ARCHIVED`, `UNIT_ARCHIVED`, `TENANT_ARCHIVED` | 409 | The property/unit/tenant is archived and cannot be used or edited. |
+| `ELECTRICITY_READING_REQUIRED`, `ELECTRICITY_NOT_ENABLED`, `INVALID_OPENING_BALANCE`, `END_BEFORE_START`, `END_IN_FUTURE` | 400 | Invalid input combinations (electricity reading, opening balance, end date). |
+| `AGREEMENT_NOT_ACTIVE` | 409 | Editing or terminating a terminated agreement. |
 | `USER_DISABLED` | 403 | Password is correct but the user is disabled. |
 | `USER_NOT_FOUND` | 404 | No user with that id. |
 | `WEAK_PASSWORD` | 400 | Password shorter than 8 characters. |
@@ -110,6 +117,25 @@ Every error, including 404, 422 and 500, has this shape:
 | POST | `/api/v1/pairing/claim` | No (LAN allowed) | `{code, device_name}` | 201 `{device_id, device_token}` |
 | GET | `/api/v1/devices` | Bearer | — | 200 `{items: [device], total}` |
 | POST | `/api/v1/devices/{device_id}/revoke` | Bearer | — | 204 |
+| GET | `/api/v1/properties?include_archived=` | Bearer | — | 200 `{items: [property], total}` |
+| POST | `/api/v1/properties` | Bearer | `{name, address?, notes?}` | 201 property |
+| PATCH | `/api/v1/properties/{id}` | Bearer | `{name?, address?, notes?}` | 200 property |
+| POST | `/api/v1/properties/{id}/archive` | Bearer | — | 200 archived property |
+| GET | `/api/v1/properties/{id}/units?include_archived=` | Bearer | — | 200 `{items: [unit], total}` |
+| POST | `/api/v1/properties/{id}/units` | Bearer | `{label, unit_type: flat\|house\|shop, floor?, notes?}` | 201 unit |
+| GET | `/api/v1/units?status=&property_id=&include_archived=` | Bearer | — | 200 `{items: [unit], total}` |
+| PATCH | `/api/v1/units/{id}` | Bearer | `{label?, unit_type?, floor?, notes?}` | 200 unit |
+| POST | `/api/v1/units/{id}/archive` | Bearer | — | 200 archived unit |
+| GET | `/api/v1/tenants?status=active\|former\|all&q=` | Bearer | — | 200 `{items: [tenant row], total}` |
+| POST | `/api/v1/tenants` | Bearer | profile fields, `full_name` required | 201 tenant detail |
+| GET | `/api/v1/tenants/{id}` | Bearer | — | 200 tenant detail |
+| PATCH | `/api/v1/tenants/{id}` | Bearer | profile fields | 200 tenant detail |
+| POST | `/api/v1/tenants/{id}/archive` | Bearer | — | 200 tenant detail (`is_former: true`) |
+| GET | `/api/v1/agreements?status=active\|terminated\|all&tenant_id=&unit_id=` | Bearer | — | 200 `{items: [agreement row], total}` |
+| POST | `/api/v1/agreements` | Bearer | start agreement body | 201 agreement detail |
+| GET | `/api/v1/agreements/{id}` | Bearer | — | 200 agreement detail |
+| PATCH | `/api/v1/agreements/{id}` | Bearer | `{due_day_bs?, deposit_amount?, water_enabled?, water_amount?, waste_enabled?, waste_amount?, electricity_enabled?, electricity_start_reading?}` | 200 agreement detail |
+| POST | `/api/v1/agreements/{id}/terminate` | Bearer | `{end_date_ad, reason?}` | 200 agreement detail |
 
 Public user fields: `id`, `username`, `display_name`, `is_active`, `created_at`.
 Hashes are never returned.
@@ -137,6 +163,24 @@ Notes:
   `paired_at`, `last_sync_at`, `is_revoked`.
 - `POST /api/v1/devices/{device_id}/revoke` marks the device revoked. A revoked
   device token gets `403 DEVICE_REVOKED`. Revoking twice still returns `204`.
+- Request bodies for properties, units, tenants and agreements reject unknown
+  fields (`422 VALIDATION_ERROR`). On agreement `PATCH`, `monthly_rent`, `status`,
+  `tenant_id`, `unit_id` and `created_by` are refused this way.
+- Money fields (rent, deposit, amounts, opening credit) are JSON strings with two
+  decimals, for example `"9000.00"`. Dates are ISO AD dates, for example
+  `"2025-04-14"`.
+- Unit items include `status` (`occupied` or `vacant`), `tenant_id`, `tenant_name`,
+  `agreement_id` and `property_name`; occupancy is derived from active agreements.
+- Starting an agreement locks the unit row (`SELECT ... FOR UPDATE`). It refuses an
+  archived unit/tenant, an occupied unit, a tenant with an active agreement,
+  electricity enabled without a starting reading, a reading while electricity is
+  off, and inconsistent opening direction/amount. Opening `credit` sets
+  `opening_credit_remaining` equal to the amount; `owes` sets it to `0.00`.
+- Terminate: end date must be on or after the start date and not after today.
+  Terminating does not mark the tenant as former; archiving a tenant is a separate
+  action and is refused while the tenant has an active agreement.
+- Properties, units and tenants archive idempotently (`200` when already archived).
+  Archiving a property archives all its units in the same transaction.
 
 ## Settings
 

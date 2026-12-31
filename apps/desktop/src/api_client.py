@@ -103,3 +103,97 @@ class ApiClient:
 
     def revoke_device(self, device_id: int) -> None:
         self._request("POST", f"/api/v1/devices/{device_id}/revoke")
+
+    # Properties
+    def list_properties(self, include_archived: bool = False) -> dict[str, Any]:
+        suffix = "?include_archived=true" if include_archived else ""
+        return self._request("GET", f"/api/v1/properties{suffix}")
+
+    def create_property(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", "/api/v1/properties", payload)
+
+    def update_property(self, property_id: int, changes: dict[str, Any]) -> dict[str, Any]:
+        return self._request("PATCH", f"/api/v1/properties/{property_id}", changes)
+
+    def archive_property(self, property_id: int) -> dict[str, Any]:
+        return self._request("POST", f"/api/v1/properties/{property_id}/archive")
+
+    # Units
+    def list_property_units(
+        self, property_id: int, include_archived: bool = False
+    ) -> dict[str, Any]:
+        suffix = "?include_archived=true" if include_archived else ""
+        return self._request("GET", f"/api/v1/properties/{property_id}/units{suffix}")
+
+    def list_units(
+        self,
+        status: str | None = None,
+        property_id: int | None = None,
+        include_archived: bool = False,
+    ) -> dict[str, Any]:
+        params: list[str] = []
+        if status:
+            params.append(f"status={status}")
+        if property_id is not None:
+            params.append(f"property_id={property_id}")
+        if include_archived:
+            params.append("include_archived=true")
+        suffix = "?" + "&".join(params) if params else ""
+        return self._request("GET", f"/api/v1/units{suffix}")
+
+    def create_unit(self, property_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", f"/api/v1/properties/{property_id}/units", payload)
+
+    def update_unit(self, unit_id: int, changes: dict[str, Any]) -> dict[str, Any]:
+        return self._request("PATCH", f"/api/v1/units/{unit_id}", changes)
+
+    def archive_unit(self, unit_id: int) -> dict[str, Any]:
+        return self._request("POST", f"/api/v1/units/{unit_id}/archive")
+
+    # Tenants
+    def list_tenants(self, status: str = "active", q: str = "") -> dict[str, Any]:
+        params = [f"status={status}"]
+        if q.strip():
+            params.append(f"q={q.strip()}")
+        return self._request("GET", "/api/v1/tenants?" + "&".join(params))
+
+    def create_tenant(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", "/api/v1/tenants", payload)
+
+    def get_tenant(self, tenant_id: int) -> dict[str, Any]:
+        return self._request("GET", f"/api/v1/tenants/{tenant_id}")
+
+    def update_tenant(self, tenant_id: int, changes: dict[str, Any]) -> dict[str, Any]:
+        return self._request("PATCH", f"/api/v1/tenants/{tenant_id}", changes)
+
+    def archive_tenant(self, tenant_id: int) -> dict[str, Any]:
+        return self._request("POST", f"/api/v1/tenants/{tenant_id}/archive")
+
+    # Agreements
+    def list_agreements(
+        self, status: str = "active", tenant_id: int | None = None, unit_id: int | None = None
+    ) -> dict[str, Any]:
+        params = [f"status={status}"]
+        if tenant_id is not None:
+            params.append(f"tenant_id={tenant_id}")
+        if unit_id is not None:
+            params.append(f"unit_id={unit_id}")
+        return self._request("GET", "/api/v1/agreements?" + "&".join(params))
+
+    def create_agreement(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", "/api/v1/agreements", payload)
+
+    def get_agreement(self, agreement_id: int) -> dict[str, Any]:
+        return self._request("GET", f"/api/v1/agreements/{agreement_id}")
+
+    def update_agreement(self, agreement_id: int, changes: dict[str, Any]) -> dict[str, Any]:
+        return self._request("PATCH", f"/api/v1/agreements/{agreement_id}", changes)
+
+    def terminate_agreement(
+        self, agreement_id: int, end_date_ad: str, reason: str | None = None
+    ) -> dict[str, Any]:
+        return self._request(
+            "POST",
+            f"/api/v1/agreements/{agreement_id}/terminate",
+            {"end_date_ad": end_date_ad, "reason": reason},
+        )
