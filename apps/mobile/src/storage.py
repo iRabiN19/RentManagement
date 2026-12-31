@@ -81,6 +81,23 @@ def write_last_host(data_dir: str, value: str) -> None:
         pass
 
 
+def read_last_port(data_dir: str | None) -> str | None:
+    if not data_dir:
+        return None
+    try:
+        value = _app_file(data_dir, "last_port").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return value or None
+
+
+def write_last_port(data_dir: str, value: str) -> None:
+    try:
+        _app_file(data_dir, "last_port").write_text(value.strip(), encoding="utf-8")
+    except OSError:
+        pass
+
+
 # Fingerprint of the paired PC's certificate. Later HTTPS calls must match it.
 def read_pc_fingerprint(data_dir: str | None) -> str | None:
     if not data_dir:

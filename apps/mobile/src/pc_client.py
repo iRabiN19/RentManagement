@@ -9,6 +9,13 @@ import socket
 import ssl
 from typing import Any
 
+from src.storage import (
+    read_last_host,
+    read_last_port,
+    read_pc_fingerprint,
+    read_token,
+)
+
 DEFAULT_PORT = "8443"
 
 
@@ -88,3 +95,21 @@ def pc_request(
         error = data.get("error", {}) if isinstance(data, dict) else {}
         raise RuntimeError(error.get("code", "REQUEST_FAILED"))
     return data
+
+
+def paired_request(data_dir: str, method: str, path: str, payload: dict | None = None) -> dict:
+    """Send an authenticated request to the paired PC; the saved pin is always checked."""
+    token = read_token(data_dir)
+    host = read_last_host(data_dir)
+    fingerprint = read_pc_fingerprint(data_dir)
+    if not (token and host and fingerprint):
+        raise RuntimeError("NOT_PAIRED")
+    return pc_request(
+        host,
+        read_last_port(data_dir) or DEFAULT_PORT,
+        method,
+        path,
+        fingerprint,
+        token=token,
+        payload=payload,
+    )

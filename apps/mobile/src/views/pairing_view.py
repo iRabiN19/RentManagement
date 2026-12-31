@@ -18,6 +18,7 @@ from src.storage import (
     read_last_host,
     read_pc_fingerprint,
     write_last_host,
+    write_last_port,
     write_pc_fingerprint,
     write_token,
 )
@@ -103,6 +104,7 @@ def build_pairing_view(page: ft.Page, state: dict, show) -> ft.Control:
         if data_dir and token:
             write_token(data_dir, token)
             write_last_host(data_dir, host)
+            write_last_port(data_dir, port)
             write_pc_fingerprint(data_dir, fingerprint)
         state["notice"] = label(lang, "pair.success")
         state["view"] = "welcome"

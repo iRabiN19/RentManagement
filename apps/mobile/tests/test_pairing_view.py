@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
 import pytest
 
 from app.security.certs import ensure_certificate
-from src.pc_client import pc_request
+from src.pc_client import paired_request, pc_request
 from src.views.pairing_view import (
     claim_device,
     fetch_fingerprint,
@@ -180,6 +180,38 @@ def test_fake_server_cannot_get_code_or_token(tls_server, fake_server):
     assert claim_device("127.0.0.1", real_port, "123456", expected_fingerprint=real_fingerprint)
     pc_request("127.0.0.1", real_port, "GET", "/api/v1/devices", real_fingerprint, token="tok")
     assert len(_Handler.requests) == 2
+
+
+def _save_pair(data_dir, port, fingerprint):
+    data_dir.mkdir(parents=True, exist_ok=True)
+    (data_dir / "device_token").write_text("saved-token", encoding="utf-8")
+    (data_dir / "last_host").write_text("127.0.0.1", encoding="utf-8")
+    (data_dir / "last_port").write_text(str(port), encoding="utf-8")
+    (data_dir / "pc_cert_sha256").write_text(fingerprint, encoding="utf-8")
+
+
+def test_paired_request_sends_saved_token_after_pin_check(tls_server, tmp_path):
+    port, fingerprint = tls_server
+    _save_pair(tmp_path, port, fingerprint)
+    result = paired_request(str(tmp_path), "GET", "/api/v1/devices")
+    assert result == {"items": [], "total": 0}
+    assert _Handler.requests == [("GET", "/api/v1/devices", "saved-token", None)]
+
+
+def test_paired_request_with_changed_certificate_sends_no_token(tls_server, fake_server, tmp_path):
+    _, fake_fingerprint = fake_server
+    port, _ = tls_server
+    _save_pair(tmp_path, port, fake_fingerprint)
+    with pytest.raises(RuntimeError) as exc:
+        paired_request(str(tmp_path), "GET", "/api/v1/devices")
+    assert str(exc.value) == "PAIR_CERT_CHANGED"
+    assert _Handler.requests == []
+
+
+def test_paired_request_before_pairing_needs_no_network(tmp_path):
+    with pytest.raises(RuntimeError) as exc:
+        paired_request(str(tmp_path), "GET", "/api/v1/devices")
+    assert str(exc.value) == "NOT_PAIRED"
 
 
 def test_fetch_fingerprint_unreachable_is_reported():
