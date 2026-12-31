@@ -14,8 +14,9 @@ Runs at the end of every APK build (scripts/build_mobile.py):
 2. HTTPS listener flow (always runs, no phone needed): starts the real dev
    launcher `scripts/run_backend.py` (HTTPS on port 8443 with the app
    certificate, LAN bind, test database) and walks the same flow through it,
-   claiming with the LAN address from the pairing session. Fails if port 8443
-   is already in use.
+   claiming with the LAN address from the pairing session. It also logs the
+   phone in with the saved device token and reads /auth/me with the session,
+   then checks that a revoked device cannot log in. Fails if port 8443 is in use.
 3. Device check (always runs): uses a connected adb device, or starts the
    `rentapp_test` emulator when none is connected. Installs the APK, opens it
    and confirms the app process stays alive with no crash. If no device is
@@ -265,6 +266,7 @@ def _run_listener_flow() -> int:
     from sqlalchemy.engine import make_url
 
     from app.security.certs import default_data_dir, ensure_certificate
+    from src.views.login_view import current_user_phone, login_phone
     from src.views.pairing_view import claim_device
 
     engine, url = _test_engine()
@@ -349,16 +351,37 @@ def _run_listener_flow() -> int:
             "phone token passes the device gate before revoke on 8443",
         )
 
+        # Phone side: login and /auth/me with the saved device token and pinned cert.
+        with tempfile.TemporaryDirectory() as phone_dir:
+            Path(phone_dir, "device_token").write_text(token, encoding="utf-8")
+            Path(phone_dir, "last_host").write_text(host, encoding="utf-8")
+            Path(phone_dir, "last_port").write_text(str(LISTENER_PORT), encoding="utf-8")
+            Path(phone_dir, "pc_cert_sha256").write_text(fingerprint, encoding="utf-8")
+            login = login_phone(phone_dir, OWNER["username"], OWNER["password"])
+            _check(
+                bool(login.get("token")) and login["user"].get("display_name") == OWNER["display_name"],
+                "phone logged in with saved device token on 8443",
+            )
+            user = current_user_phone(phone_dir)
+            _check(
+                bool(user) and user.get("username") == OWNER["username"],
+                "phone session reads the signed-in user on 8443",
+            )
+            response = client.post(
+                f"/api/v1/devices/{claim['device_id']}/revoke", headers=headers
+            )
+            _check(response.status_code == 204, "device revoked on 8443")
+            try:
+                login_phone(phone_dir, OWNER["username"], OWNER["password"])
+                _check(False, "revoked phone cannot log in on 8443")
+            except RuntimeError as exc:
+                _check(str(exc) == "DEVICE_REVOKED", "revoked phone cannot log in on 8443")
+
         try:
             claim_device(host, LISTENER_PORT, session["code"], "Listener phone")
             _check(False, "used code is rejected on 8443")
         except RuntimeError as exc:
             _check(str(exc) == "PAIR_CODE_USED", "used code is rejected on 8443")
-
-        response = client.post(
-            f"/api/v1/devices/{claim['device_id']}/revoke", headers=headers
-        )
-        _check(response.status_code == 204, "device revoked on 8443")
 
         response = lan_get_devices()
         _check(

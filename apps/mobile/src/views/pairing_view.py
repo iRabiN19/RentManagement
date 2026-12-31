@@ -107,7 +107,7 @@ def build_pairing_view(page: ft.Page, state: dict, show) -> ft.Control:
             write_last_port(data_dir, port)
             write_pc_fingerprint(data_dir, fingerprint)
         state["notice"] = label(lang, "pair.success")
-        state["view"] = "welcome"
+        state["view"] = "login"
         show()
 
     def confirm_pair(e=None):

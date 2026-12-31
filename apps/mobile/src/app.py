@@ -6,6 +6,7 @@ from src.labels import label
 from src.storage import get_data_dir, read_language
 from src.views.diagnostics_view import build_diagnostics_view
 from src.views.glass import glass_background
+from src.views.login_view import build_login_view
 from src.views.skeleton_view import build_skeleton_view
 from src.views.pairing_view import build_pairing_view
 from src.views.welcome_view import build_welcome_view
@@ -41,6 +42,8 @@ def main(page: ft.Page) -> None:
             view = build_diagnostics_view(page, state, show)
         elif state["view"] == "pair":
             view = build_pairing_view(page, state, show)
+        elif state["view"] == "login":
+            view = build_login_view(page, state, show)
         else:
             view = build_welcome_view(page, state, show)
         set_root(view)

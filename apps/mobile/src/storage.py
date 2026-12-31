@@ -64,6 +64,24 @@ def delete_token(data_dir: str) -> None:
     _app_file(data_dir, "device_token").unlink(missing_ok=True)
 
 
+def write_session_token(data_dir: str, value: str) -> None:
+    _app_file(data_dir, "session_token").write_text(value, encoding="utf-8")
+
+
+def read_session_token(data_dir: str | None) -> str | None:
+    if not data_dir:
+        return None
+    try:
+        value = _app_file(data_dir, "session_token").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return value or None
+
+
+def delete_session_token(data_dir: str) -> None:
+    _app_file(data_dir, "session_token").unlink(missing_ok=True)
+
+
 def read_last_host(data_dir: str | None) -> str | None:
     if not data_dir:
         return None

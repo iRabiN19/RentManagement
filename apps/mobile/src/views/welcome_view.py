@@ -25,6 +25,10 @@ def build_welcome_view(page, state, show) -> ft.Control:
         state["view"] = "pair"
         show()
 
+    def go_login(e):
+        state["view"] = "login"
+        show()
+
     status = state.pop("notice", None) or label(lang, "welcome.status")
 
     return ft.Column(
@@ -63,6 +67,11 @@ def build_welcome_view(page, state, show) -> ft.Control:
             ft.Button(
                 content=label(lang, "welcome.pair"),
                 on_click=go_pair,
+                style=ft.ButtonStyle(bgcolor=BRAND_TEAL, color=ft.Colors.WHITE),
+            ),
+            ft.Button(
+                content=label(lang, "welcome.login"),
+                on_click=go_login,
                 style=ft.ButtonStyle(bgcolor=BRAND_TEAL, color=ft.Colors.WHITE),
             ),
             ft.Button(
