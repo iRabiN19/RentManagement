@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
-import hashlib
-import http.client
-import json
-import socket
-import ssl
 from typing import Any
 
 import flet as ft
 
 from src.labels import label
+from src.pc_client import (
+    DEFAULT_PORT,
+    fetch_fingerprint,
+    normalize_host,
+    pc_request,
+)
 from src.storage import (
     clear_pc_fingerprint,
     read_last_host,
@@ -22,7 +23,6 @@ from src.storage import (
 )
 from src.views.glass import BRAND_TEAL
 
-DEFAULT_PORT = "8443"
 CLAIM_PATH = "/api/v1/pairing/claim"
 _ERROR_LABELS = {
     "PAIR_CODE_EXPIRED": "pair.error.expired",
@@ -30,16 +30,6 @@ _ERROR_LABELS = {
     "PAIR_UNREACHABLE": "pair.error.unreachable",
     "PAIR_CERT_CHANGED": "pair.error.cert_changed",
 }
-
-
-def normalize_host(value: str) -> str:
-    value = (value or "").strip()
-    if "://" in value:
-        value = value.split("://", 1)[1]
-    value = value.split("/", 1)[0].strip()
-    if ":" in value and not value.startswith("["):
-        value = value.split(":", 1)[0]
-    return value
 
 
 def is_valid_code(value: str) -> bool:
@@ -52,22 +42,6 @@ def format_fingerprint(value: str) -> str:
     return " ".join(text[i : i + 4] for i in range(0, len(text), 4)).upper()
 
 
-def _peer_fingerprint(sock) -> str:
-    der = sock.getpeercert(binary_form=True)
-    return hashlib.sha256(der).hexdigest()
-
-
-def fetch_fingerprint(host: str, port: str | int) -> str:
-    """Read the PC certificate fingerprint from a new TLS connection."""
-    try:
-        context = ssl._create_unverified_context()
-        with socket.create_connection((host, int(port)), timeout=10) as raw:
-            with context.wrap_socket(raw, server_hostname=host) as tls:
-                return _peer_fingerprint(tls)
-    except (OSError, ssl.SSLError, ValueError) as exc:
-        raise RuntimeError("PAIR_UNREACHABLE") from exc
-
-
 def claim_device(
     host: str,
     port: Any,
@@ -75,42 +49,17 @@ def claim_device(
     device_name: str = "Phone",
     expected_fingerprint: str | None = None,
 ) -> dict:
-    """Claim a pairing code over HTTPS and check the PC certificate fingerprint."""
-    host = normalize_host(host)
-    port = int(str(port).strip() or DEFAULT_PORT)
-    payload = json.dumps({"code": code, "device_name": device_name}).encode("utf-8")
-    # The PC certificate is self-signed, so it cannot be checked by a CA.
-    # The fingerprint is checked here instead (pinned or learned on first pairing).
-    context = ssl._create_unverified_context()
-    conn = http.client.HTTPSConnection(host, port, timeout=10, context=context)
-    try:
-        conn.connect()
-        fingerprint = _peer_fingerprint(conn.sock)
-        if expected_fingerprint is not None and fingerprint != expected_fingerprint:
-            raise RuntimeError("PAIR_CERT_CHANGED")
-        conn.request(
-            "POST",
-            CLAIM_PATH,
-            body=payload,
-            headers={"Content-Type": "application/json"},
-        )
-        response = conn.getresponse()
-        body = response.read()
-    except RuntimeError:
-        raise
-    except (OSError, ssl.SSLError, http.client.HTTPException, ValueError) as exc:
-        raise RuntimeError("PAIR_UNREACHABLE") from exc
-    finally:
-        conn.close()
-
-    try:
-        data = json.loads(body.decode("utf-8"))
-    except (ValueError, UnicodeDecodeError):
-        data = {}
-    if response.status >= 400:
-        error = data.get("error", {}) if isinstance(data, dict) else {}
-        raise RuntimeError(error.get("code", "PAIR_CODE_INVALID"))
-    return data
+    """Claim a pairing code. The PC certificate must match the pin first."""
+    if expected_fingerprint is None:
+        expected_fingerprint = fetch_fingerprint(host, port)
+    return pc_request(
+        host,
+        port,
+        "POST",
+        CLAIM_PATH,
+        expected_fingerprint,
+        payload={"code": code, "device_name": device_name},
+    )
 
 
 def build_pairing_view(page: ft.Page, state: dict, show) -> ft.Control:
