@@ -143,7 +143,7 @@ Quick check from a second terminal:
 curl.exe --cacert backend/data/certs/cert.pem https://127.0.0.1:8443/api/v1/health
 ```
 
-Expect `status: ok` and the current schema revision. Take a backup with
+Expect `status: ok` and `schema_version: 0002_devices_pairing` (the current Alembic revision; check it with `python -m alembic current` from `backend/`). Take a backup with
 `python scripts/backup_dev.py` before first-run setup or data changes. Endpoints,
 error codes and the Swagger walkthrough are in `docs/API_DOCUMENTATION.md`.
 
