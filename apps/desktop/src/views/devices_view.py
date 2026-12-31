@@ -1,6 +1,8 @@
 """Devices screen: connect a phone, list paired phones, revoke a lost phone."""
 
 import asyncio
+import base64
+import io
 import math
 from datetime import datetime, timezone
 from typing import Any
@@ -48,12 +50,23 @@ def format_fingerprint(value: str) -> str:
     return " ".join(text[i : i + 4] for i in range(0, len(text), 4)).upper()
 
 
+def make_pair_qr(url: str) -> str:
+    """Return a base64 PNG QR code for the pairing deep link."""
+    import qrcode
+
+    image = qrcode.make(url)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
 def build_connect_dialog(
     page: ft.Page,
     code: str,
     address: str,
     fingerprint: str,
     expires_at: str,
+    qr_base64: str | None = None,
 ) -> ft.AlertDialog:
     """Dialog with the typed code, the PC address, the certificate fingerprint and a countdown."""
     countdown_text = ft.Text(countdown_label(expires_at))
@@ -66,6 +79,8 @@ def build_connect_dialog(
                 ft.Text(label("devices.connect.address", address=address)),
                 ft.Text(label("devices.connect.fingerprint", fingerprint=fingerprint), selectable=True),
                 countdown_text,
+                ft.Text(label("devices.connect.qr_instruction")) if qr_base64 else ft.Container(height=0),
+                ft.Image(src_base64=qr_base64, width=180, height=180) if qr_base64 else ft.Container(height=0),
             ],
             tight=True,
             spacing=12,
@@ -191,6 +206,11 @@ def build_devices_view(page: ft.Page, state: AppState) -> ft.Control:
         if session is _FAILED:
             return
         show_status("")
+        qr_url = (
+            f"gharbhadha://pair?host={session['host']}&port={session['port']}"
+            f"&code={session['code']}&fingerprint={session['fingerprint']}"
+        )
+        qr_base64 = make_pair_qr(qr_url)
         page.show_dialog(
             build_connect_dialog(
                 page,
@@ -198,6 +218,7 @@ def build_devices_view(page: ft.Page, state: AppState) -> ft.Control:
                 address=f"{session['host']}:{session['port']}",
                 fingerprint=format_fingerprint(session["fingerprint"]),
                 expires_at=session["expires_at"],
+                qr_base64=qr_base64,
             )
         )
 

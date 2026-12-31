@@ -66,6 +66,7 @@ EN: dict[str, str] = {
     "devices.connect": "Connect phone",
     "devices.connect.title": "Connect phone",
     "devices.connect.instruction": "On the phone, open GharBhada, choose Pair with PC, and type this code.",
+    "devices.connect.qr_instruction": "Or scan this QR with the phone camera. It opens GharBhada with the address, code and certificate already filled in.",
     "devices.connect.address": "PC address: {address}",
     "devices.connect.fingerprint": "Certificate fingerprint: {fingerprint}",
     "devices.connect.countdown": "Code expires in {time}",

@@ -9,6 +9,7 @@ from src.views.glass import glass_background
 from src.views.login_view import build_login_view
 from src.views.skeleton_view import build_skeleton_view
 from src.views.pairing_view import build_pairing_view
+from src.deep_link import parse_pair_link
 from src.views.welcome_view import build_welcome_view
 
 
@@ -27,6 +28,15 @@ def main(page: ft.Page) -> None:
     page.title = label("ne", "welcome.title")
 
     state = {"lang": "ne", "view": "welcome"}
+
+    def apply_deep_link(route: str | None) -> bool:
+        params = parse_pair_link(route)
+        if not params or not params.get("host"):
+            return False
+        state["pair_prefill"] = params
+        state["pair_expected_fingerprint"] = params.get("fingerprint")
+        state["view"] = "pair"
+        return True
 
     def set_root(view: ft.Control) -> None:
         page.controls.clear()
@@ -55,7 +65,14 @@ def main(page: ft.Page) -> None:
             state["lang"] = read_language(data_dir)
         except Exception:
             pass
+        apply_deep_link(getattr(page, "route", None))
         show()
+
+    def on_route_change(e) -> None:
+        if apply_deep_link(getattr(e, "route", None)):
+            show()
+
+    page.on_route_change = on_route_change
 
     set_root(build_skeleton_view())
     page.run_task(start)

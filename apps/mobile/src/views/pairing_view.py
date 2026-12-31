@@ -67,13 +67,16 @@ def build_pairing_view(page: ft.Page, state: dict, show) -> ft.Control:
     lang = state.get("lang", "ne")
     data_dir = state.get("data_dir")
 
+    prefill = state.get("pair_prefill") or {}
     host_field = ft.TextField(
         label=label(lang, "pair.host"),
         hint_text="192.168.1.23",
-        value=read_last_host(data_dir) or "",
+        value=prefill.get("host") or read_last_host(data_dir) or "",
     )
-    port_field = ft.TextField(label=label(lang, "pair.port"), value=DEFAULT_PORT)
-    code_field = ft.TextField(label=label(lang, "pair.code"))
+    port_field = ft.TextField(
+        label=label(lang, "pair.port"), value=prefill.get("port") or DEFAULT_PORT
+    )
+    code_field = ft.TextField(label=label(lang, "pair.code"), value=prefill.get("code") or "")
     status_text = ft.Text("")
     trust_caption = ft.Text(label(lang, "pair.fingerprint"))
     trust_code = ft.Text("", weight=ft.FontWeight.BOLD, selectable=True)
@@ -106,6 +109,8 @@ def build_pairing_view(page: ft.Page, state: dict, show) -> ft.Control:
             write_last_host(data_dir, host)
             write_last_port(data_dir, port)
             write_pc_fingerprint(data_dir, fingerprint)
+        state.pop("pair_prefill", None)
+        state.pop("pair_expected_fingerprint", None)
         state["notice"] = label(lang, "pair.success")
         state["view"] = "login"
         show()
@@ -135,16 +140,24 @@ def build_pairing_view(page: ft.Page, state: dict, show) -> ft.Control:
             show_error("pair.error.unreachable", with_reconnect=True)
             return
         saved = read_pc_fingerprint(data_dir)
+        expected = state.get("pair_expected_fingerprint")
         if saved and saved != fingerprint:
             show_error("pair.error.cert_changed")
             reset_button.visible = True
             page.update()
             return
-        pending.update(host=host, port=port, code=code, fingerprint=fingerprint)
-        if saved == fingerprint:
+        if expected and expected.lower() != fingerprint.lower():
+            show_error("pair.error.cert_changed")
+            reset_button.visible = True
+            page.update()
+            return
+        # QR pairing carries the fingerprint, so no manual comparison is needed.
+        if expected or saved == fingerprint:
+            pending.update(host=host, port=port, code=code, fingerprint=fingerprint)
             finish_pair(**pending)
             return
-        # First pairing with this PC: compare the fingerprint with the PC screen.
+        pending.update(host=host, port=port, code=code, fingerprint=fingerprint)
+        # First typed pairing with this PC: compare the fingerprint with the PC screen.
         trust_code.value = format_fingerprint(fingerprint)
         trust_box.visible = True
         page.update()
@@ -152,6 +165,9 @@ def build_pairing_view(page: ft.Page, state: dict, show) -> ft.Control:
     def reset_trust(e=None):
         if data_dir:
             clear_pc_fingerprint(data_dir)
+        state.pop("pair_expected_fingerprint", None)
+        if state.get("pair_prefill"):
+            state["pair_prefill"]["fingerprint"] = None
         status_text.value = ""
         reset_button.visible = False
         page.update()
