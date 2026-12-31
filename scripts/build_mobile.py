@@ -160,7 +160,8 @@ def main() -> None:
     print(f"  sha1:  {_sha1(apk)}")
     _verify_signer(apk)
 
-    # Pairing smoke test: pairing flow plus the emulator device check. A failure
+    # Pairing smoke test: in-process HTTPS pairing flow, HTTPS listener flow on
+    # port 8443 with scripts/run_backend.py, and the emulator device check. A failure
     # fails the build.
     smoke = ROOT / "scripts" / "pairing_smoke.py"
     print()

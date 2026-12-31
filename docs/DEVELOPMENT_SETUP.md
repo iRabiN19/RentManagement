@@ -131,11 +131,12 @@ Start the API from the repository root with `.venv` active:
 python scripts/run_backend.py
 ```
 
-The API listens on `https://127.0.0.1:8443` with the app certificate. The first run creates
-`backend/data/certs/cert.pem` and `key.pem` (git-ignored) and prints the certificate
-fingerprint. Open <https://127.0.0.1:8443/docs> in a browser.
-The server binds all network addresses, so phones on the same Wi-Fi can connect on
-port 8443. Add `--local` to accept this PC only. Press `Ctrl+C` in the terminal to stop
+The API listens on `https://127.0.0.1:8443` with the app certificate. The port comes from
+`API_PORT` in `backend/.env` (default 8443 in `backend/app/config.py`). The first run
+creates `backend/data/certs/cert.pem` and `key.pem` (git-ignored) and prints the
+certificate fingerprint. Open <https://127.0.0.1:8443/docs> in a browser.
+The server binds all network addresses, so phones on the same Wi-Fi can connect on the
+same port. Add `--local` to accept this PC only. Press `Ctrl+C` in the terminal to stop
 the server.
 
 Quick check from a second terminal:
@@ -164,7 +165,8 @@ python scripts/run_backend.py
 The desktop app connects to `https://127.0.0.1:8443` and trusts
 `backend/data/certs/cert.pem` (override with `RENTAPP_CERT_FILE`). The server accepts
 phone connections on the same Wi-Fi by default; use `python scripts/run_backend.py
---local` for this PC only.
+--local` for this PC only. If you change `API_PORT` in `backend/.env`, also set
+`$env:RENTAPP_API_URL="https://127.0.0.1:<port>"` for the desktop.
 
 Terminal 2, from `apps/desktop/` (PowerShell):
 
@@ -306,25 +308,31 @@ The old Android debug key (`%USERPROFILE%\.android\debug.keystore`, alias `andro
 
 ## Firewall rule for phone pairing (Phase 8)
 
-A phone on the same Wi-Fi reaches the PC server on TCP port 8443. Windows Firewall blocks this by default. Add an inbound rule once per PC (run as Administrator):
+A phone on the same Wi-Fi reaches the PC server on TCP port 8443. Windows Firewall blocks this by default. `scripts/setup_firewall.ps1` adds one inbound rule named "RentApp Desktop" for TCP 8443 on the **Private** network only.
+
+Run it once on each PC, in a PowerShell window opened as Administrator:
 
 ```powershell
-netsh advfirewall firewall add rule name="RentApp PC Server (8443)" dir=in action=allow protocol=TCP localport=8443 profile=private,public
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\setup_firewall.ps1
 ```
 
-Check it exists:
+It is safe to run again: if the rule already exists, the script enables it and says so. The script prints a clear message and exits with code 1 when it is not started as Administrator.
+
+Check the rule:
 
 ```powershell
-netsh advfirewall firewall show rule name="RentApp PC Server (8443)"
+Get-NetFirewallRule -DisplayName "RentApp Desktop"
 ```
 
-Remove it (if needed):
+Remove the rule again (Administrator PowerShell):
 
 ```powershell
-netsh advfirewall firewall delete rule name="RentApp PC Server (8443)"
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\setup_firewall.ps1 -Remove
 ```
 
-The rule is documented here and recorded as D-43. The server only runs while the app runs and requires pairing or login, so opening 8443 is safe.
+If the rule is not there, the remove command says so and exits with code 0.
+
+The rule is recorded as D-43. The server only runs while the app runs and requires pairing or login, so opening 8443 is safe. An older manual rule named "RentApp PC Server (8443)" (from the netsh command in earlier notes) can be removed with `netsh advfirewall firewall delete rule name="RentApp PC Server (8443)"` once the script rule is in place.
 
 ## Dev helper scripts
 
@@ -333,7 +341,8 @@ Run all scripts from the repository root with `.venv` active.
 | Script | Command | What it does |
 |---|---|---|
 | `scripts/build_mobile.py` | `python scripts/build_mobile.py` | Builds the APK in one command and prints its path, size and SHA-1. Runs `pairing_smoke.py` at the end (best effort). |
-| `scripts/pairing_smoke.py` | `python scripts/pairing_smoke.py` | Pairing smoke test (D-44). Runs the pairing flow against the test database (create code, claim, device list, reuse rejected, revoke, token rejected). With an adb device it also installs the APK, opens it and checks that it does not crash. Skips the flow if the test database is down and skips the device check if no device is connected. |
+| `scripts/pairing_smoke.py` | `python scripts/pairing_smoke.py` | Pairing smoke test (D-44). Runs the pairing flow against the test database twice: first on an in-process HTTPS server, then through the real dev launcher `scripts/run_backend.py` on HTTPS port 8443 with the app certificate (claim through the LAN address; fails if port 8443 is in use). Then it uses the `rentapp_test` emulator (or a connected adb device) to install the APK, open it and check that it does not crash. A failure stops the APK build. |
+| `scripts/setup_firewall.ps1` | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\setup_firewall.ps1` | Adds the inbound firewall rule "RentApp Desktop" for TCP 8443 on the Private network (run as Administrator). Add `-Remove` to delete the rule. |
 | `scripts/reset_dev.py` | `python scripts/reset_dev.py` | Clears `pairing_codes`, `user_sessions` and `devices` in a `_dev` or `_test` database for Phase 8 tests. Keeps users, settings, master data and the TLS certificate. Refuses other databases. Restart the backend after a reset. |
 | `scripts/backup_drill.py` | `python scripts/backup_drill.py` | Proves backup and restore work. It uses the test database (`rentdb_dev_test`), inserts a marker row, backs up, deletes the row, restores, checks the row is back, then cleans up. Prints `BACKUP DRILL OK`. |
 | `scripts/backup_dev.py` | `python scripts/backup_dev.py` | Saves a SQL file of the dev or test database into `backups/dev/`. |

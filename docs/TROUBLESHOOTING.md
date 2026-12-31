@@ -145,6 +145,20 @@ Rebuild from the clean working tree at commit `b6dec02`.
 - This build adds glass-style panels and the gradient background. It was installed on the `rentapp_test` emulator and the checks passed (see `docs/PHONE_VERIFICATION.md`).
 - On-phone install and the App info device line are awaiting owner confirmation.
 
+## Phase 8 rebuild result (2026-12-31, commit 38bd185)
+
+Rebuild from the clean working tree at commit `38bd185`.
+
+- Command: `python scripts/build_mobile.py` with `FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD` set.
+- Result: build exited with code 0, about 1.5 minutes (95 seconds).
+- Build commit in `build_info.py`: `38bd185` (no `-dirty` suffix).
+- APK: apps/mobile/build/apk/rent-mobile.apk (145,862,111 bytes, 139.1 MiB).
+- SHA-1: 0211fc0ccf6fe1125c16aa9aeebbbdf4d966821f.
+- Signer check: `CN=RentApp, O=RentApp, C=NP`, certificate SHA-256 `c1e1b9107f68174bdb112cf8a680a71c145e414722819469b5db7a5ff5301d62`.
+- Pairing smoke (runs in the build): pairing flow passed over HTTPS; the `rentapp_test` emulator installed the APK, opened it, stayed running and had no crash; the emulator shut down after the check.
+- This build moves the phone HTTPS calls into `pc_client.py`: the certificate fingerprint is checked before the code or the device token is sent.
+- On-phone install and the App info device line are awaiting owner confirmation.
+
 ## Phase 8 rebuild result (2026-12-31, commit f77d6b7)
 
 Rebuild from the clean working tree at commit `f77d6b7`.

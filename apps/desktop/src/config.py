@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 
 APP_VERSION = "0.1.0"
+# Same default as API_PORT in backend/app/config.py.
+# Set RENTAPP_API_URL if API_PORT changes.
 DEFAULT_API_URL = "https://127.0.0.1:8443"
 
 

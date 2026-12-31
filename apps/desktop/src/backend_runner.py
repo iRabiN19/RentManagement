@@ -46,7 +46,7 @@ def start_backend_thread(base_url: str | None = None) -> threading.Thread:
 
     parsed = urlparse(base_url or api_base_url())
     host = parsed.hostname or "127.0.0.1"
-    port = parsed.port or 8443
+    port = parsed.port or 443
     ssl_args: dict[str, str] = {}
     if parsed.scheme == "https":
         from app.security.certs import default_data_dir, ensure_certificate
