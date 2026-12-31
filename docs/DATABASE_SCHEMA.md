@@ -1,6 +1,6 @@
 # Database Schema
 
-Version: Phase 4 · 28 December 2026
+Version: Phase 8 · 31 December 2026
 Engine: MySQL 8.4 LTS · `utf8mb4` · `utf8mb4_0900_ai_ci` · InnoDB
 
 ## Conventions
@@ -32,7 +32,7 @@ Engine: MySQL 8.4 LTS · `utf8mb4` · `utf8mb4_0900_ai_ci` · InnoDB
 | id | INTEGER | no | PK |
 | user_id | INTEGER | no | FK → users.id |
 | token_hash | VARCHAR(64) | no | UNIQUE `uq_user_sessions_token_hash` |
-| device_id | INTEGER | yes | no FK yet (devices arrive Phase 8) |
+| device_id | INTEGER | yes | no FK (plain integer, unused so far) |
 | created_at | DATETIME | no | UTC |
 | expires_at | DATETIME | no | UTC |
 | revoked_at | DATETIME | yes | UTC |
@@ -121,6 +121,29 @@ Engine: MySQL 8.4 LTS · `utf8mb4` · `utf8mb4_0900_ai_ci` · InnoDB
 
 Indexes: `ix_agreements_unit_status` (unit_id, status), `ix_agreements_tenant_status` (tenant_id, status).
 
+### devices
+
+| Column | Type | Null | Key / notes |
+|---|---|---|---|
+| id | INTEGER | no | PK `pk_devices` |
+| name | VARCHAR(120) | no | |
+| token_hash | VARCHAR(64) | no | UNIQUE `uq_devices_token_hash` (sha256 of the device token) |
+| paired_at | DATETIME | no | UTC |
+| last_sync_at | DATETIME | yes | UTC |
+| is_revoked | BOOLEAN | no | default False |
+| revoked_at | DATETIME | yes | UTC |
+
+### pairing_codes
+
+| Column | Type | Null | Key / notes |
+|---|---|---|---|
+| id | INTEGER | no | PK `pk_pairing_codes` |
+| code_hash | VARCHAR(64) | no | sha256 of the 6-digit code |
+| expires_at | DATETIME | no | UTC, 5 minutes after creation |
+| used_at | DATETIME | yes | UTC, set on claim |
+| created_by | INTEGER | yes | FK → users.id (`fk_pairing_codes_created_by_users`) |
+| created_at | DATETIME | no | UTC |
+
 ### rent_changes
 
 | Column | Type | Null | Key / notes |
@@ -136,7 +159,7 @@ Indexes: `ix_agreements_unit_status` (unit_id, status), `ix_agreements_tenant_st
 
 Unique: `uq_rent_changes_agreement_month` (agreement_id, effective_bs_year, effective_bs_month).
 
-## ERD (Phase 4 tables)
+## ERD (master data and pairing tables)
 
 ```text
 users (1) ──< user_sessions
@@ -149,6 +172,9 @@ properties (1) ──< units
 units (1) ──< agreements        (no cascade delete)
 tenants (1) ──< agreements      (no cascade delete)
 agreements (1) ──< rent_changes
+users (1) ──< pairing_codes
+
+devices (standalone; token checked by the X-Device-Token gate)
 ```
 
 ## Migration list
@@ -156,5 +182,6 @@ agreements (1) ──< rent_changes
 | Revision | Down revision | What it does |
 |---|---|---|
 | `0001_master_data` | none | Creates the eight master-data tables, indexes and named constraints; downgrade drops them in reverse order. |
+| `0002_devices_pairing` | `0001_master_data` | Creates `devices` and `pairing_codes`; downgrade drops `pairing_codes`, then `devices`. |
 
 Run migrations from `backend/` with `.venv` active: `python -m alembic upgrade head`, `python -m alembic current`, `python -m alembic history`.

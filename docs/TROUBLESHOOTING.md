@@ -20,7 +20,7 @@ Exact errors met while setting up or running the project, with their fixes.
 | `flet : The term 'flet' is not recognized as the name of a cmdlet, function, script file, or operable program.` | `.venv` is not active, or Flet is not installed in it. | Activate `.venv`, run `pip install -r requirements.txt`, then `flet --version`. | 6 |
 | Window shows `Cannot reach the server. Start the backend, then press Retry.` | The API is not running, or the desktop does not trust its certificate. | Start the API in terminal 1 from the repository root (`python scripts/run_backend.py`), then press Retry. In development also set `RENTAPP_EXTERNAL_BACKEND=1`. The desktop trusts `backend/data/certs/cert.pem` (or the path in `RENTAPP_CERT_FILE`). | 8 |
 | `RuntimeError: Cannot start the backend inside the app. In development, run the backend separately and set RENTAPP_EXTERNAL_BACKEND=1.` | The desktop app tried to start its own backend thread but could not import the backend package (for example, it was moved or started without `RENTAPP_EXTERNAL_BACKEND=1`). | In development start the backend in its own terminal and run the desktop with `$env:RENTAPP_EXTERNAL_BACKEND="1"`. The in-process start is only for the packaged app (Phase 17). | 6 |
-| `pydantic_core._pydantic_core.ValidationError` when importing `app.main` | A required setting is missing from `backend/.env`, or the command was run from the repository root instead of `backend/`. | Run Uvicorn from `backend/` and check that `backend/.env` has `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`. | 5 |
+| `pydantic_core._pydantic_core.ValidationError` when importing `app.main` | A required setting is missing from `backend/.env`. | Run the API from the repository root with `python scripts/run_backend.py` and check that `backend/.env` has `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`. | 5 |
 | `Backup failed: mysqldump: Got error: 2004: Can't create TCP/IP socket (10106) when trying to connect` | A child process started with an environment dict that lacked the Windows system variables (for example `SystemRoot`). | Pass a copy of `os.environ` with only the needed override, for example `{**os.environ, "DB_NAME": drill_db}`. | 7 |
 
 ## Phase 7 build notes
@@ -143,6 +143,20 @@ Rebuild from the clean working tree at commit `b6dec02`.
 - SHA-1: 05c2d110bededcf4e15b012a919bb15cdbaf3646.
 - Signer check: `CN=RentApp, O=RentApp, C=NP`, certificate SHA-256 `c1e1b9107f68174bdb112cf8a680a71c145e414722819469b5db7a5ff5301d62`.
 - This build adds glass-style panels and the gradient background. It was installed on the `rentapp_test` emulator and the checks passed (see `docs/PHONE_VERIFICATION.md`).
+- On-phone install and the App info device line are awaiting owner confirmation.
+
+## Phase 8 rebuild result (2026-12-31, commit 1d99be2)
+
+Rebuild from the clean working tree at commit `1d99be2`.
+
+- Command: `python scripts/build_mobile.py` with `FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD` set.
+- Result: build exited with code 0, about 2 minutes (113 seconds).
+- Build commit in `build_info.py`: `1d99be2` (no `-dirty` suffix).
+- APK: apps/mobile/build/apk/rent-mobile.apk (145,862,603 bytes, 139.1 MiB).
+- SHA-1: c0e54ac444a47d7b17a6b0ce4d4adfe2b7a42688.
+- Signer check: `CN=RentApp, O=RentApp, C=NP`, certificate SHA-256 `c1e1b9107f68174bdb112cf8a680a71c145e414722819469b5db7a5ff5301d62`.
+- Pairing smoke (runs in the build): both pairing flows passed (in-process HTTPS and the 8443 listener); the `rentapp_test` emulator installed the APK, opened it, stayed running and had no crash.
+- This build adds the saved PC port and `paired_request`, which sends the device token only after the certificate fingerprint matches the pin (D-24).
 - On-phone install and the App info device line are awaiting owner confirmation.
 
 ## Phase 8 rebuild result (2026-12-31, commit 38bd185)

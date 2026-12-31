@@ -69,7 +69,7 @@ All versions confirmed current on 27 Dec 2026.
 | MySQL driver | PyMySQL (+ `cryptography` for MySQL 8 auth) | Pure Python, no compiler needed on Windows. |
 | Date conversion | `nepali-datetime` behind our own facade | MIT, most-used Nepali calendar package (≈25k downloads/month, last release May 2026). |
 | QR generation (desktop) | `qrcode` + Pillow | Pure Python. |
-| QR scanning (phone) | `flet-barcode-scanner` extension; **fallback: manual 8-character code** | Flet has no official scanner. See risk S3. |
+| QR scanning (phone) | `flet-barcode-scanner` extension; **fallback: manual 6-digit code** | Flet has no official scanner. See risk S3. |
 | PDF | ReportLab 5.x with HarfBuzz shaping (`uharfbuzz`) + bundled Noto Sans Devanagari; fallback WeasyPrint | See risk S4. English-only fallback if shaping cannot be verified. |
 | Excel | `openpyxl` | Pure Python. |
 | Hashing | Python `hashlib.scrypt` (passwords) and `sha256` (tokens) | Standard library, no native deps. |
@@ -90,7 +90,7 @@ Format: problem solved → why preferable → what you lose → beginner difficu
 | A5 | **Scoped snapshot pull** instead of a change-log sync | Getting server changes to the phone | Our whole working set is tens of KB. A change-log needs triggers/versioning per table and risks missed rows; a scoped snapshot cannot miss anything and needs no sync tables | More bytes per sync (negligible) and no partial push for master data (the phone has no master-data edits anyway) | Much easier. |
 | A6 | **Scoped snapshot pull** instead of Sync via files or sending whole database | Avoid "copy the DB when connected" | The phone gets only what it needs (no users, sessions, pairing codes, audit data), and MySQL never leaves the PC | — | Simple. |
 | A7 | **ReportLab + HarfBuzz** vs **WeasyPrint** for Nepali PDF | Devanagari needs text shaping; without it, "ि" and conjuncts sit in the wrong place | ReportLab + `uharfbuzz` shaping is pure-Python-installable; WeasyPrint needs Pango/GTK system libraries on Windows (painful for beginners) | HTML/CSS templating convenience of WeasyPrint; ReportLab needs layout code | Depends on spike S4. Whichever renders a test Nepali sentence correctly wins; WeasyPrint is the fallback. |
-| A8 | **Manual pairing code** as the QR fallback | Scanner extension is young/unmaintained | A typed 8-character code paired with a visible PC address is simple, robust and needs no camera permission | You type a code instead of pointing a camera | Easier; keep it in all builds as an accessibility fallback. |
+| A8 | **Manual pairing code** as the QR fallback | Scanner extension is young/unmaintained | A typed 6-digit code paired with a visible PC address is simple, robust and needs no camera permission | You type a code instead of pointing a camera | Easier; keep it in all builds as an accessibility fallback. |
 | A9 | `nepali-datetime` vs `sambat` | Accurate BS↔AD conversion | `nepali-datetime` has the largest user base and a `datetime`-like API. `sambat` (2026) checks data against official panchanga but only covers BS 1975–2083. | Neither covers the far future; both need our own tests over BS 2070–2100 | No: both are used behind our facade. |
 
 ---
@@ -452,7 +452,7 @@ Out of v1 per requirements: expenses, owners, late-fee rules, payment methods ot
 | Device tokens | 32-byte random token issued at pairing; DB stores only SHA-256 hash. Stored on the phone in Flet's SecureStorage (OS keystore). Sent only in `X-Device-Token` over HTTPS. |
 | Authorisation | One role in v1: every active user may do everything. Authorisation = "valid session of an active user" + (for non-loopback) "valid, non-revoked device token". Role checks are added later behind one dependency function, `require_user(...)`. |
 | First run | No users exist → desktop shows "Create owner account". Cannot be reached from the LAN until `allow_lan` is on, which only happens after an owner exists. |
-| Throttling | Login and pairing claim: 5 failures per minute per source; then 429 for 60 s (in-memory counter, reset on restart — acceptable). |
+| Throttling | Login: 5 failures in 60 s per (username, source). Pairing claim: 5 failures in 15 min per source. Then 429 `RATE_LIMITED` with `retry_after_seconds` (in-memory counter, reset on restart — acceptable). |
 | Attribution | `received_by` / `created_by` come from the session, never from the request body. |
 | Logging | Structured log lines with user id, never passwords/tokens. Request logging excludes `/auth/*` bodies. |
 
@@ -463,7 +463,7 @@ Out of v1 per requirements: expenses, owners, late-fee rules, payment methods ot
 ### 8.1 QR payload
 
 ```json
-{"v":1,"h":"192.168.1.23","p":8443,"c":"K7M4-2QPD","f":"3b1e...9a","e":1798260000}
+{"v":1,"h":"192.168.1.23","p":8443,"c":"482913","f":"3b1e...9a","e":1798260000}
 ```
 
 `h` host, `p` port, `c` one-time code, `f` SHA-256 fingerprint of the server certificate, `e` expiry (Unix time, now + 300 s). It contains **no permanent credential**. The QR is drawn on the desktop screen by `qrcode`; it is not written to disk or logs.
@@ -474,7 +474,7 @@ Out of v1 per requirements: expenses, owners, late-fee rules, payment methods ot
 Desktop                         Backend                       Phone
    |  "Connect Mobile Device"       |                            |
    |------------------------------->| create pairing session     |
-   |<------ code(8), exp(+2min), fp, host, port ----------------|
+   |<------ code(6 digits), exp(+5min), fp, host, port ------|
    |  show QR   (screen)            |                            |
    |                                |                            |
    |                                |      scan QR / or type code|
@@ -495,14 +495,14 @@ Desktop                         Backend                       Phone
 
 ### 8.3 Flow details
 
-- **Scanning:** QR is read with `flet-barcode-scanner`. The scan screen always shows "Enter code manually" which asks for the 8-character code and the PC address shown on the desktop. Both paths call the same `/pairing/claim`.
+- **Scanning:** QR is read with `flet-barcode-scanner`. The scan screen always shows "Enter code manually" which asks for the 6-digit code and the PC address shown on the desktop. Both paths call the same `/pairing/claim`. (Today only the typed-code path is built.)
 - **Certificate pinning:** before any code or device token is sent, the phone checks that the live TLS certificate fingerprint equals the pinned value (`src/pc_client.py`, `pc_request`). `paired_request` reads the saved token, host, port and pin, so every later phone call does the same check; a different certificate gets no token. CA-based checks are not used (the certificate is self-signed). The desktop trusts the same certificate file from its local cert path.
 - **Typed code without QR (TOFU, D-24):** the phone connects, reads the live certificate fingerprint, shows it grouped in fours, and asks the person to compare it with the fingerprint on the desktop Devices screen. Only after "They match" does the phone save the fingerprint and send the claim. Later connections are normal pin checks, and reconnect never offers TOFU.
 - **Certificate contents:** self-signed, RSA 2048 or ECDSA P-256, 10-year validity, SANs: `localhost`, `127.0.0.1`, PC hostname, and the current LAN IP. It is generated once and kept. A changed LAN IP does **not** regenerate it (that would break pinning).
 - **Expiry and single use:** the code row gets `expires_at = now + 5 min`. `claim` refuses expired or already-used codes. A new QR replaces the old one. Polling tells the desktop when the phone has claimed it, and the QR disappears from the screen.
 - **Reconnect:** separate payload with `"reconnect": true` and no code. The phone updates its stored server URL after checking the fingerprint (same cert) and calling `/auth/me` with its existing device token. The desktop polls nothing; the phone just starts syncing.
 - **Revocation:** desktop revokes the device → device token fail, sessions of that device revoked → phone's next call gets 401 with code `DEVICE_REVOKED` → phone clears the token, keeps its local data read-only, shows "Pair again".
-- **Failure messages:** `PAIR_CODE_EXPIRED`, `PAIR_CODE_USED`, `PAIR_CODE_INVALID`, `PAIR_UNREACHABLE` (client-side network error), `PAIR_CERT_MISMATCH` (client-side pin failure — never continue), `DEVICE_REVOKED`, `RATE_LIMITED`, each with en/ne text in `rentcore.messages`.
+- **Failure messages:** `PAIR_CODE_EXPIRED`, `PAIR_CODE_USED`, `PAIR_CODE_INVALID`, `PAIR_UNREACHABLE` (client-side network error), `PAIR_CERT_CHANGED` (client-side pin failure — never continue), `DEVICE_REVOKED`, `RATE_LIMITED`, each with en/ne text on the phone and in `rentcore.messages`.
 - **Multiple phones:** each pairing creates a separate `devices` row and token; devices do not affect each other. Revoking one leaves the others working.
 
 ### 8.4 Transport
@@ -719,7 +719,7 @@ Each spike is a **must-pass gate** before the phases that depend on it. A failed
 |---|---|---|---|---|
 | S1 | `sqlite3`, `ssl`, SecureStorage, fonts and pure-Python packages inside a real Flet Android release build | Phase 7 | A test APK stores and reads SQLite rows, keeps a value in SecureStorage, and shows Nepali text | JSON snapshot files for local data; token in app-private file (documented risk) |
 | S2 | `flet build windows` bundles the `backend` package and can run uvicorn in a thread | Phase 17 (earlier dry try in Phase 6) | Built app serves `/health` from a thread and opens the UI | Backend packaged separately with PyInstaller and launched by the desktop app |
-| S3 | QR scanning with `flet-barcode-scanner` on the target phones | Phase 7/8 | Decodes the pairing QR in a release APK on the real phone | Manual 8-character code entry only (already designed) |
+| S3 | QR scanning with `flet-barcode-scanner` on the target phones | Phase 7/8 | Decodes the pairing QR in a release APK on the real phone | Manual 6-digit code entry only (built) |
 | S4 | Nepali PDF shaping (ReportLab + `uharfbuzz` vs WeasyPrint) | Phase 11 (spike before receipts) | Test sentence with matras and conjuncts (e.g. "मासिक भाडा संकलन प्रतिवेदन, क्षेत्र, त्रुटि, श्रीमती") renders correctly, embedded font, on another PC too | WeasyPrint with GTK runtime; last resort: English-only PDF labels (rejected if avoidable) |
 | S5 | BS calendar accuracy over BS 2070–2100 | Phase 13 (basic conversions earlier in Phase 10) | 40+ official date pairs both directions + month lengths match; month ends verified | Switch engine to `sambat` or a second library behind the same facade; tests stay |
 | S6 | `nepali-datetime` maintenance (one maintainer) | Phase 13 | Data verified by S5; library pinned in requirements | Same as S5 fallback |
@@ -732,7 +732,7 @@ Each spike is a **must-pass gate** before the phases that depend on it. A failed
 - MySQL on `127.0.0.1`; no DB user with remote host access.
 - One HTTPS port on the LAN; self-signed cert pinned by fingerprint on the phone; cert is generated once.
 - Passwords: scrypt hashes. Tokens: random 32 bytes, stored hashed. Sessions 30 days, revocable.
-- Pairing codes: 8 chars from an unambiguous alphabet, 2-minute expiry, single use, throttled.
+- Pairing codes: 6 digits, 5-minute expiry, single use, throttled (5 failed claims in 15 min per caller address).
 - Non-loopback requests need a device token; revoked devices get 401.
 - `created_by`/`received_by`/`voided_by` from the session, never from the body.
 - Secrets in `.env` / `%LOCALAPPDATA%\RentApp\.env`, never in Git, never in logs or PDFs.

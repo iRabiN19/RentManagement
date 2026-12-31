@@ -4,6 +4,8 @@ Newest first. One line per phase and per fix.
 
 ## Unreleased
 
+- Phase 8 (in progress) — HTTPS backend launcher on port 8443 with the app certificate (`scripts/run_backend.py`, port from `API_PORT`, LAN bind by default, `--local` for this PC only); migration `0002_devices_pairing` (`devices`, `pairing_codes`); pairing endpoints (`/pairing/sessions`, `/pairing/claim`, `/devices`, `/devices/{id}/revoke`); device-token gate for non-local callers; desktop Devices screen with Connect phone dialog showing host, port, code and certificate fingerprint; phone pairing screen with first-use fingerprint match and pinned HTTPS client (`pc_client.py`, `paired_request`); pairing smoke test over HTTPS (in-process and 8443 listener) run by the APK build; firewall setup script `scripts/setup_firewall.ps1`; APK rebuilds recorded in `docs/APK_UPDATE_LOG.md`.
+
 - Phase 6 — `/health` now returns `setup_required`; `GET/PUT /api/v1/settings` with a key whitelist, defaults and validation; Flet 1.2 desktop app in `apps/desktop/` with API client, retry screen, first-run setup, login, navigation shell with placeholders, working Settings screen (general, change password, About), logout, labels dictionary and in-process backend runner.
 - Phase 5 — FastAPI skeleton (`backend/app/main.py`), passwords with scrypt, hashed session tokens, login throttle, `/health`, `/setup/owner`, `/auth/*` and `/users/*` routes, one error body shape, API tests and `docs/API_DOCUMENTATION.md`.
 - Phase 4 — database, SQLAlchemy models, first Alembic migration (0001_master_data), seed/backup/restore scripts and schema tests.

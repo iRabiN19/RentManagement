@@ -122,7 +122,7 @@ Run: `python -m pytest backend/tests -q` from the repository root.
 
 ## 9. Commands you may run
 
-From `backend/` (with the virtual environment active): `alembic upgrade head`, `alembic revision --autogenerate -m "..."`, `python -m pytest tests -q`, `python -m uvicorn app.main:app --reload`.
+From the repository root (with `.venv` active): `python scripts/run_backend.py` runs the backend over HTTPS on port 8443 (LAN bind by default, `--local` for this PC only; port from `API_PORT` in `backend/.env`). Migrations run from `backend/` (with `.venv` active): `python -m alembic upgrade head`, `python -m alembic revision --autogenerate -m "..."`. Tests: `python -m pytest -q`.
 Do not run commands against `rentdb` (production name) or touch `rentdb_dev` in tests. Do not run `git push` or rewrite history. Commit locally with the message `Phase 5: FastAPI skeleton, auth and users`.
 
 ## 10. Report back in exactly this format (Agent 1's review depends on it)

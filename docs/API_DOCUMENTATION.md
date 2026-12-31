@@ -21,13 +21,17 @@ Interactive docs: <https://127.0.0.1:8443/docs> (Swagger UI) and
 
 ## Local-only rule
 
-Every route checks the caller address. Only loopback callers (`127.0.0.1`, `::1`,
-or the TestClient host `testclient`) are accepted. Any other caller without a
-device token gets `401 DEVICE_TOKEN_REQUIRED`. Device tokens come in a later
-phase. This check runs before the route code, so a non-local call to
-`/health` or `/setup/owner` also gets `401 DEVICE_TOKEN_REQUIRED`.
-`POST /api/v1/setup/owner` has a second local-only check inside the route
-(`403 SETUP_LOCAL_ONLY`); the router check above runs first.
+Every route checks the caller address. Loopback callers (`127.0.0.1`, `::1`, or
+the TestClient host `testclient`) need no extra header. Any other caller needs
+a valid device token in `X-Device-Token` (from `POST /api/v1/pairing/claim`);
+an unknown token gets `401 DEVICE_TOKEN_REQUIRED` and a revoked one gets
+`403 DEVICE_REVOKED`. The one exception is `POST /api/v1/pairing/claim`, which
+a phone calls from the LAN with no device token yet. This check runs before the
+route code, so a non-local call to `/health` or `/setup/owner` also gets
+`401 DEVICE_TOKEN_REQUIRED`.
+`POST /api/v1/setup/owner` and `POST /api/v1/pairing/sessions` have a second
+local-only check inside the route (`403 SETUP_LOCAL_ONLY`, `403 PAIRING_LOCAL_ONLY`);
+the router check above runs first.
 
 ## Error body
 
@@ -45,6 +49,13 @@ Every error, including 404, 422 and 500, has this shape:
 | `INVALID_CREDENTIALS` | 401 | Wrong username or wrong password (same response for both). |
 | `SETUP_LOCAL_ONLY` | 403 | Inner guard of `/setup/owner` for a non-local address (the router gate normally answers first with `DEVICE_TOKEN_REQUIRED`). |
 | `SETUP_ALREADY_DONE` | 403 | A user already exists; `/setup/owner` can run only once. |
+| `PAIRING_LOCAL_ONLY` | 403 | `/pairing/sessions` called from a non-local address (the router gate normally answers first). |
+| `NO_LAN_ADDRESS` | 409 | This PC has no Wi-Fi or LAN IPv4 address to show to the phone. |
+| `PAIR_CODE_INVALID` | 400 | The pairing code does not exist. |
+| `PAIR_CODE_USED` | 400 | The pairing code was already claimed. |
+| `PAIR_CODE_EXPIRED` | 400 | The pairing code is older than 5 minutes. |
+| `DEVICE_REVOKED` | 403 | The `X-Device-Token` is unknown or the device was revoked. |
+| `DEVICE_NOT_FOUND` | 404 | No device with that id on revoke. |
 | `USER_DISABLED` | 403 | Password is correct but the user is disabled. |
 | `USER_NOT_FOUND` | 404 | No user with that id. |
 | `WEAK_PASSWORD` | 400 | Password shorter than 8 characters. |
@@ -55,7 +66,7 @@ Every error, including 404, 422 and 500, has this shape:
 | `INVALID_SETTING_VALUE` | 400 | A settings value has the wrong type or range; `params` has `key` and `reason`. |
 | `RULE_VIOLATION` code | 409 | A `rentcore` rule failed; the code and params come from the rule. |
 | `VALIDATION_ERROR` | 422 | Bad request body; `params.fields` lists the field names. |
-| `RATE_LIMITED` | 429 | 5 failed logins in 60 s; `params.retry_after_seconds` says when to retry. |
+| `RATE_LIMITED` | 429 | 5 failed logins in 60 s, or 5 failed pairing claims in 15 min; `params.retry_after_seconds` says when to retry. |
 | `INTERNAL_ERROR` | 500 | Unexpected server error; details are not sent to the client. |
 | `HTTP_ERROR` | 404/405 | Unknown path or method. |
 
@@ -69,7 +80,14 @@ Every error, including 404, 422 and 500, has this shape:
 - Send the token on each protected call: `Authorization: Bearer <token>`.
 - Throttle: 5 failed logins in 60 seconds per (lowercased username, caller
   address). The 6th attempt gets `429 RATE_LIMITED`. A successful login clears
-  the counter.
+  the counter. Pairing claims: 5 failed claims in 15 minutes per caller address,
+  cleared by a successful claim.
+- Device tokens: `POST /api/v1/pairing/sessions` (desktop, local only) makes a
+  6-digit code that lasts 5 minutes and can be used once, plus the LAN host,
+  port and certificate fingerprint. The phone checks the certificate fingerprint,
+  then sends code and `device_name` to `POST /api/v1/pairing/claim` and gets a
+  device token. The database stores only the token's sha256 hash in
+  `devices.token_hash`. Later non-local calls send `X-Device-Token`.
 - Never put a token, password or hash in logs or documentation.
 
 ## Endpoints
@@ -88,6 +106,10 @@ Every error, including 404, 422 and 500, has this shape:
 | POST | `/api/v1/users/{user_id}/reset-password` | Bearer | `{new_password}` | 204 |
 | GET | `/api/v1/settings` | Bearer | — | 200 `{settings: {...}}` |
 | PUT | `/api/v1/settings` | Bearer | any subset of the settings keys | 200 `{settings: {...}}` |
+| POST | `/api/v1/pairing/sessions` | Bearer (local only) | — | 201 `{id, code, host, port, fingerprint, expires_at}` |
+| POST | `/api/v1/pairing/claim` | No (LAN allowed) | `{code, device_name}` | 201 `{device_id, device_token}` |
+| GET | `/api/v1/devices` | Bearer | — | 200 `{items: [device], total}` |
+| POST | `/api/v1/devices/{device_id}/revoke` | Bearer | — | 204 |
 
 Public user fields: `id`, `username`, `display_name`, `is_active`, `created_at`.
 Hashes are never returned.
@@ -96,7 +118,7 @@ Notes:
 
 - `username` must match `^[a-z0-9_]{3,30}$`. Login lowercases the username.
 - `GET /api/v1/health` returns `schema_version` from `alembic_version` (currently
-  `0001_master_data`) and `setup_required`, which is `true` while the `users`
+  `0002_devices_pairing`) and `setup_required`, which is `true` while the `users`
   table is empty. The desktop app uses it to choose the setup or login screen.
 - `POST /api/v1/setup/owner` works only when the `users` table is empty.
 - `POST /api/v1/auth/logout` revokes only the current session.
@@ -107,6 +129,14 @@ Notes:
   that user. You cannot disable yourself.
 - `POST /api/v1/users/{user_id}/reset-password` revokes all sessions of that user.
 - `GET /api/v1/users` lists users in username order (oldest to newest, A to Z).
+- `POST /api/v1/pairing/sessions` returns the LAN IPv4 address, the port from the
+  request, and the app certificate SHA-256 fingerprint in lowercase hex.
+- `POST /api/v1/pairing/claim` needs no login. A used, expired or unknown code
+  returns `400`; a wrong code counts toward the pairing throttle.
+- `GET /api/v1/devices` lists newest pairing first. Public fields: `id`, `name`,
+  `paired_at`, `last_sync_at`, `is_revoked`.
+- `POST /api/v1/devices/{device_id}/revoke` marks the device revoked. A revoked
+  device token gets `403 DEVICE_REVOKED`. Revoking twice still returns `204`.
 
 ## Settings
 
@@ -136,7 +166,7 @@ No secrets belong in settings.
 
 ## Try it with Swagger UI
 
-1. Start the API as above and open <http://127.0.0.1:8000/docs>.
+1. Start the API as above and open <https://127.0.0.1:8443/docs>.
 2. Open `POST /api/v1/setup/owner`, click **Try it out**, use username `ram`,
    display name `Ram Owner`, a password of 8 or more characters, then
    **Execute**. Expect `201`. A second call returns `403 SETUP_ALREADY_DONE`.
@@ -146,7 +176,7 @@ No secrets belong in settings.
    **Close**.
 5. Open `GET /api/v1/auth/me`, click **Execute**. Expect `200` with the user.
 6. Open `GET /api/v1/health`, click **Execute**. Expect `200` and
-   `schema_version: 0001_master_data`.
+   `schema_version: 0002_devices_pairing`.
 
 ## Try it with PowerShell
 

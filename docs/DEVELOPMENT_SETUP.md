@@ -103,7 +103,7 @@ GRANT ALL PRIVILEGES ON rentdb_test.* TO 'rentapp'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-Connection settings live in `backend/.env` (git-ignored). Copy the values from `.env.example` or the phase file: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME=rentdb_dev`, `API_HOST`, `API_PORT`, `MYSQL_BIN_DIR`. Never commit this file or paste it into a chat.
+Connection settings live in `backend/.env` (git-ignored; create it by hand from the Phase 4 setup notes). Keys: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME=rentdb_dev`, `API_PORT` (default 8443), `MYSQL_BIN_DIR`. `API_HOST` is still in `backend/app/config.py` but the dev launcher does not use it: it binds all network addresses unless you add `--local`. Never commit this file or paste it into a chat.
 
 Commands from the repository root with `.venv` active:
 
@@ -232,8 +232,7 @@ Prerequisites: phones with Android 10+ (API 29+), USB cable, ~10 GB free disk, i
 1. Check env: `python scripts/check_env.py`; `python -m pytest -q` (all pass).
 2. `flet --version` should print 1.2.x.
 3. Stage shared code: `python scripts/prepare_mobile.py`.
-4. Build: `cd apps/mobile && flet build apk`. First run downloads Flutter, JDK 21, Android SDK (~15-30 min). Output: `build/apk/app-release.apk`.
-5. Install: copy APK to phone and tap, or `adb install -r build/apk/app-release.apk`.
+4. Build: `python scripts/build_mobile.py` (see below). First run downloads Flutter, JDK 21, Android SDK (~15-30 min). Output: `apps/mobile/build/apk/rent-mobile.apk`, signed with the release keystore. A plain `flet build apk` in `apps/mobile/` makes an APK without the release signing step; do not use it for phones.
 6. Open app -> "Run device checks"; record the six cards.
 
 One-command build (from the repository root with `.venv` active):
@@ -340,7 +339,7 @@ Run all scripts from the repository root with `.venv` active.
 
 | Script | Command | What it does |
 |---|---|---|
-| `scripts/build_mobile.py` | `python scripts/build_mobile.py` | Builds the APK in one command and prints its path, size and SHA-1. Runs `pairing_smoke.py` at the end (best effort). |
+| `scripts/build_mobile.py` | `python scripts/build_mobile.py` | Builds the APK in one command and prints its path, size and SHA-1. Runs `pairing_smoke.py` at the end; a failure stops the build. |
 | `scripts/pairing_smoke.py` | `python scripts/pairing_smoke.py` | Pairing smoke test (D-44). Runs the pairing flow against the test database twice: first on an in-process HTTPS server, then through the real dev launcher `scripts/run_backend.py` on HTTPS port 8443 with the app certificate (claim through the LAN address; fails if port 8443 is in use). Then it uses the `rentapp_test` emulator (or a connected adb device) to install the APK, open it and check that it does not crash. A failure stops the APK build. |
 | `scripts/setup_firewall.ps1` | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\setup_firewall.ps1` | Adds the inbound firewall rule "RentApp Desktop" for TCP 8443 on the Private network (run as Administrator). Add `-Remove` to delete the rule. |
 | `scripts/reset_dev.py` | `python scripts/reset_dev.py` | Clears `pairing_codes`, `user_sessions` and `devices` in a `_dev` or `_test` database for Phase 8 tests. Keeps users, settings, master data and the TLS certificate. Refuses other databases. Restart the backend after a reset. |
