@@ -189,7 +189,7 @@ def _non_void_paid_sum(session: Session, due_id: int) -> Decimal:
         )
         .with_for_update()
     ).all()
-    total = sum((row for row in rows), Decimal("0"))
+    total = sum(rows, Decimal("0"))
     return to_money(total or 0)
 
 
