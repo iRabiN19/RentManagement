@@ -1,5 +1,6 @@
 """Payment routes: record, list, detail and void."""
 
+import re
 from datetime import date
 from typing import Literal
 
@@ -78,7 +79,8 @@ def get_receipt_pdf(
     context = receipt_service.receipt_context(db, payment_id, lang)
     duplicate = mark == "duplicate"
     pdf = build_receipt_pdf(context, duplicate=duplicate)
-    filename = f"{context['receipt_no'] or payment_id}{'_duplicate' if duplicate else ''}.pdf"
+    receipt_no = re.sub(r"[^A-Za-z0-9._-]+", "_", str(context.get("receipt_no") or payment_id))
+    filename = f"{receipt_no}{'_duplicate' if duplicate else ''}.pdf"
     return Response(
         content=pdf,
         media_type="application/pdf",

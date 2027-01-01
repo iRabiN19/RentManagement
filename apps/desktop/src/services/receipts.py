@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import re
-import webbrowser
 from pathlib import Path
 
 from src.config import app_data_dir
@@ -35,10 +34,7 @@ def save_receipt_pdf(
 def open_file(path: Path) -> bool:
     """Open a saved file with the default viewer; return False when opening fails."""
     try:
-        if hasattr(os, "startfile"):
-            os.startfile(str(path))
-        else:
-            webbrowser.open(path.as_uri())
+        os.startfile(str(path))
         return True
-    except Exception:
+    except (OSError, AttributeError):
         return False

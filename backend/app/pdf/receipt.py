@@ -76,7 +76,7 @@ EN: dict[str, str] = {
 
 def receipt_labels(lang: str = "ne") -> dict[str, str]:
     """Return the receipt text dictionary for the requested language."""
-    return dict(NE if lang == "ne" else EN)
+    return NE if lang == "ne" else EN
 
 
 def _money(value: Any, lang: str) -> str:
