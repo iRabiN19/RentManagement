@@ -54,6 +54,7 @@ def pc_request(
     token: str | None = None,
     payload: dict | None = None,
     session_token: str | None = None,
+    lang: str | None = None,
 ) -> dict:
     """Send one request to the PC only after its certificate matches the fingerprint.
 
@@ -72,6 +73,8 @@ def pc_request(
         headers["X-Device-Token"] = token
     if session_token:
         headers["Authorization"] = f"Bearer {session_token}"
+    if lang:
+        headers["Accept-Language"] = lang
     # The PC certificate is self-signed, so a CA check cannot be used.
     # The fingerprint check below replaces it before any secret is sent.
     context = ssl._create_unverified_context()
@@ -113,6 +116,8 @@ def paired_request(
     fingerprint = read_pc_fingerprint(data_dir)
     if not (token and host and fingerprint):
         raise RuntimeError("NOT_PAIRED")
+    from src.storage import read_language
+
     return pc_request(
         host,
         read_last_port(data_dir) or DEFAULT_PORT,
@@ -122,4 +127,5 @@ def paired_request(
         token=token,
         payload=payload,
         session_token=session_token,
+        lang=read_language(data_dir),
     )
