@@ -20,7 +20,7 @@ def _safe_call(client: Any, method: str, *args, **kwargs) -> Any:
         return None
 
 
-def build_dashboard_view(page: ft.Page, state: AppState, go=None) -> ft.Control:
+def build_dashboard_view(page: ft.Page, state: AppState) -> ft.Control:
     body = ft.Column([ft.Text(label("common.loading"))], spacing=12)
     root = ft.Column(
         [
@@ -70,10 +70,6 @@ def build_dashboard_view(page: ft.Page, state: AppState, go=None) -> ft.Control:
             recent_payments = []
             if isinstance(payments_data, dict):
                 recent_payments = list(payments_data.get("items", []))[:5]
-        except (ApiError, ApiUnreachable) as exc:
-            body.controls = [ft.Text(str(exc))]
-            page.update()
-            return
         finally:
             client.close()
 

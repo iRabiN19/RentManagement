@@ -1,6 +1,6 @@
 """Reports screen: monthly income from payments."""
 
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import flet as ft
@@ -22,7 +22,7 @@ def _safe_call(client: Any, method: str, *args, **kwargs) -> Any:
         return None
 
 
-def build_reports_view(page: ft.Page, state: AppState, go=None) -> ft.Control:
+def build_reports_view(page: ft.Page, state: AppState) -> ft.Control:
     body = ft.Column([ft.Text(label("common.loading"))], spacing=12)
     root = ft.Column(
         [
@@ -38,10 +38,6 @@ def build_reports_view(page: ft.Page, state: AppState, go=None) -> ft.Control:
         client = ApiClient(state.base_url, state.token)
         try:
             payments_data = _safe_call(client, "list_payments", include_void=False)
-        except (ApiError, ApiUnreachable) as exc:
-            body.controls = [ft.Text(str(exc))]
-            page.update()
-            return
         finally:
             client.close()
 
@@ -61,7 +57,7 @@ def build_reports_view(page: ft.Page, state: AppState, go=None) -> ft.Control:
                 continue
             try:
                 amount = Decimal(str(payment.get("total_amount", "0")))
-            except Exception:
+            except (InvalidOperation, ValueError):
                 amount = Decimal("0")
             grouped[(year, month)] = grouped.get((year, month), Decimal("0")) + amount
 
