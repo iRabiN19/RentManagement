@@ -7,6 +7,13 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.error_codes import ERROR_STATUS
 from rentcore.errors import RuleViolation
+from rentcore.messages import get_message, normalize_language
+
+
+
+
+def request_language(request: Request) -> str:
+    return normalize_language(request.headers.get("accept-language"))
 
 
 class ApiError(Exception):
@@ -36,7 +43,11 @@ def error_response(
 
 
 async def handle_api_error(request: Request, exc: ApiError) -> JSONResponse:
-    return error_response(exc.status_code, exc.code, exc.message, exc.params)
+    lang = request_language(request)
+    message = get_message(exc.code, lang, exc.params)
+    if message == exc.code and exc.message:
+        message = exc.message
+    return error_response(exc.status_code, exc.code, message, exc.params)
 
 
 async def handle_http_exception(request: Request, exc: StarletteHTTPException) -> JSONResponse:
@@ -48,6 +59,10 @@ async def handle_http_exception(request: Request, exc: StarletteHTTPException) -
         code = "HTTP_ERROR"
         params = {}
         message = str(exc.detail)
+    lang = request_language(request)
+    translated = get_message(code, lang, params)
+    if translated != code:
+        message = translated
     return error_response(exc.status_code, code, message, params)
 
 
@@ -55,8 +70,10 @@ async def handle_validation_error(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
     fields = sorted({str(error["loc"][-1]) for error in exc.errors() if error.get("loc")})
+    lang = request_language(request)
+    message = get_message("VALIDATION_ERROR", lang, {"fields": fields})
     return error_response(
-        422, "VALIDATION_ERROR", "Request validation failed", {"fields": fields}
+        422, "VALIDATION_ERROR", message, {"fields": fields}
     )
 
 
@@ -73,11 +90,16 @@ async def handle_rule_violation(request: Request, exc: RuleViolation) -> JSONRes
     status = ERROR_STATUS.get(code, 500)
     if status == 500:
         code = "INTERNAL_ERROR"
-    return error_response(status, code, str(exc), exc.params)
+    lang = request_language(request)
+    message = get_message(code, lang, exc.params)
+    if message == code and str(exc):
+        message = str(exc)
+    return error_response(status, code, message, exc.params)
 
 
 async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
-    return error_response(500, "INTERNAL_ERROR", "Internal server error")
+    lang = request_language(request)
+    return error_response(500, "INTERNAL_ERROR", get_message("INTERNAL_ERROR", lang))
 
 
 def register_error_handlers(app: FastAPI) -> None:

@@ -13,6 +13,7 @@ DEFAULTS: dict[str, Any] = {
     "backup_folder": "",
     "backup_hour": 2,
     "allow_lan": False,
+    "language": "ne",
 }
 
 INT_RANGES = {
@@ -58,6 +59,11 @@ def validate_setting(key: str, value: Any) -> tuple[Any, str | None]:
     if key == "allow_lan":
         if not isinstance(value, bool):
             return None, "must be true or false"
+        return value, None
+
+    if key == "language":
+        if value not in ("ne", "en"):
+            return None, "must be 'ne' or 'en'"
         return value, None
 
     raise KeyError(key)

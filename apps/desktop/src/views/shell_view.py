@@ -34,52 +34,15 @@ NAV_ITEMS = [
 
 
 def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
-    title = ft.Text(label("nav.dashboard"), size=22, weight=ft.FontWeight.BOLD)
+    title = ft.Text("", size=22, weight=ft.FontWeight.BOLD)
     content = ft.Column(controls=[], expand=True, scroll=ft.ScrollMode.AUTO, spacing=12)
 
-    def navigate(view: str, **params) -> None:
-        if view == "properties":
-            title.value = label("nav.properties")
-            control = build_properties_view(page, state, navigate)
-        elif view == "property_detail":
-            title.value = label("properties.detail.title")
-            control = build_property_detail_view(page, state, navigate, params["property_id"])
-        elif view == "tenants":
-            title.value = label("nav.tenants")
-            control = build_tenants_view(page, state, navigate)
-        elif view == "tenant_detail":
-            title.value = label("tenants.detail.title")
-            control = build_tenant_detail_view(page, state, navigate, params["tenant_id"])
-        elif view == "start_agreement":
-            title.value = label("start.heading")
-            control = build_start_agreement_view(
-                page,
-                state,
-                navigate,
-                unit_id=params.get("unit_id"),
-                tenant_id=params.get("tenant_id"),
-                back_property=params.get("back_property"),
-            )
-        elif view == "agreement_detail":
-            title.value = label("agreements.detail.title")
-            control = build_agreement_detail_view(
-                page,
-                state,
-                navigate,
-                params["agreement_id"],
-                tenant_id=params.get("tenant_id"),
-                back_property=params.get("back_property"),
-            )
-        else:
-            title.value = label(f"nav.{view}")
-            control = build_placeholder_view(view)
-        content.controls[:] = [control]
-        page.update()
+    current = {"title_key": "nav.dashboard", "builder": None}
 
-    def page_control(index: int) -> ft.Control:
+    def build_content_for_index(index: int) -> ft.Control:
         key = NAV_ITEMS[index][0]
         if key == "settings":
-            return build_settings_view(page, state)
+            return build_settings_view(page, state, on_language_change=refresh_language)
         if key == "devices":
             return build_devices_view(page, state)
         if key == "dashboard":
@@ -98,10 +61,72 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
             return build_reports_view(page, state)
         return build_placeholder_view(key)
 
+    def refresh_language() -> None:
+        for index, (key, _icon) in enumerate(NAV_ITEMS):
+            rail.destinations[index].label = label(f"nav.{key}")
+        title.value = label(current["title_key"])
+        logged_in_text.value = label("shell.logged_in", name=state.display_name)
+        logout_button.content = label("nav.logout")
+        if current["builder"] is not None:
+            content.controls[:] = [current["builder"]()]
+        page.update()
+
+    def navigate(view: str, **params) -> None:
+        if view == "properties":
+            current["title_key"] = "nav.properties"
+            builder = lambda: build_properties_view(page, state, navigate)
+        elif view == "property_detail":
+            current["title_key"] = "properties.detail.title"
+            _pid = params["property_id"]
+            builder = lambda pid=_pid: build_property_detail_view(page, state, navigate, pid)
+        elif view == "tenants":
+            current["title_key"] = "nav.tenants"
+            builder = lambda: build_tenants_view(page, state, navigate)
+        elif view == "tenant_detail":
+            current["title_key"] = "tenants.detail.title"
+            _tid = params["tenant_id"]
+            builder = lambda tid=_tid: build_tenant_detail_view(page, state, navigate, tid)
+        elif view == "start_agreement":
+            current["title_key"] = "start.heading"
+            _unit_id = params.get("unit_id")
+            _tenant_id = params.get("tenant_id")
+            _back_property = params.get("back_property")
+            builder = lambda: build_start_agreement_view(
+                page,
+                state,
+                navigate,
+                unit_id=_unit_id,
+                tenant_id=_tenant_id,
+                back_property=_back_property,
+            )
+        elif view == "agreement_detail":
+            current["title_key"] = "agreements.detail.title"
+            _aid = params["agreement_id"]
+            _tenant_id = params.get("tenant_id")
+            _back_property = params.get("back_property")
+            builder = lambda: build_agreement_detail_view(
+                page,
+                state,
+                navigate,
+                _aid,
+                tenant_id=_tenant_id,
+                back_property=_back_property,
+            )
+        else:
+            current["title_key"] = f"nav.{view}"
+            builder = lambda view=view: build_placeholder_view(view)
+        current["builder"] = builder
+        title.value = label(current["title_key"])
+        content.controls[:] = [builder()]
+        page.update()
+
     def on_nav_change(e) -> None:
         index = int(e.control.selected_index)
-        title.value = label(f"nav.{NAV_ITEMS[index][0]}")
-        content.controls[:] = [page_control(index)]
+        key = NAV_ITEMS[index][0]
+        current["title_key"] = f"nav.{key}"
+        current["builder"] = lambda index=index: build_content_for_index(index)
+        title.value = label(current["title_key"])
+        content.controls[:] = [build_content_for_index(index)]
         page.update()
 
     rail = ft.NavigationRail(
@@ -125,17 +150,24 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
         state.clear_session()
         show("login")
 
+    logged_in_text = ft.Text(label("shell.logged_in", name=state.display_name))
+    logout_button = ft.TextButton(content=label("nav.logout"), on_click=lambda e: page.run_thread(do_logout))
     top_bar = ft.Row(
         [
             title,
             ft.Container(expand=True),
-            ft.Text(label("shell.logged_in", name=state.display_name)),
-            ft.TextButton(content=label("nav.logout"), on_click=lambda e: page.run_thread(do_logout)),
+            logged_in_text,
+            logout_button,
         ],
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
     )
 
-    content.controls.append(page_control(0))
+    # Initial view
+    current["title_key"] = "nav.dashboard"
+    current["builder"] = lambda: build_content_for_index(0)
+    title.value = label(current["title_key"])
+    content.controls.append(build_content_for_index(0))
+
     return ft.Row(
         [
             rail,

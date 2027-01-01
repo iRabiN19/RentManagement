@@ -8,7 +8,7 @@ import flet as ft
 
 from rentcore.money import format_money
 
-from src.labels import error_message, label
+from src.labels import error_message, get_language, label
 
 
 def text_field(key: str, value: str | None = "", width: int = 420, **kwargs) -> ft.TextField:
@@ -19,7 +19,7 @@ def money_text(value: Any) -> str:
     if value is None or value == "":
         return label("common.value_unknown")
     try:
-        return format_money(Decimal(str(value)))
+        return format_money(Decimal(str(value)), get_language())
     except (InvalidOperation, ValueError):
         return str(value)
 

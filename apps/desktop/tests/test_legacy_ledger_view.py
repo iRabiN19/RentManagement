@@ -123,8 +123,8 @@ def test_legacy_screen_shows_raw_and_verified_values_and_saves(monkeypatch):
 
     texts = _texts(view)
     assert label("legacy.summary", total=2, confirmed=1, unconfirmed=1) in texts
-    assert "Date: 2082/02/22" in texts
-    assert "Rent: 6,000?" in texts
+    assert f"{label('legacy.field.date')}: 2082/02/22" in texts
+    assert f"{label('legacy.field.rent')}: 6,000?" in texts
     assert label("legacy.unconfirmed") in texts
     assert label("legacy.confirmed") in texts
 

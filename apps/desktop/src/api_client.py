@@ -34,7 +34,16 @@ class ApiClient:
         self._http.close()
 
     def _headers(self) -> dict[str, str]:
-        return {"Authorization": f"Bearer {self.token}"} if self.token else {}
+        headers: dict[str, str] = {}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        try:
+            from src.labels import get_language
+
+            headers["Accept-Language"] = get_language()
+        except Exception:
+            pass
+        return headers
 
     def _request(self, method: str, path: str, json: dict[str, Any] | None = None) -> Any:
         try:

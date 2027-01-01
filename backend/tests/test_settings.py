@@ -19,6 +19,7 @@ DEFAULTS = {
     "backup_folder": "",
     "backup_hour": 2,
     "allow_lan": False,
+    "language": "ne",
 }
 
 

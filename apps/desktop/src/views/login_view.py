@@ -4,7 +4,7 @@ import flet as ft
 
 from src.api_client import ApiClient, ApiError, ApiUnreachable
 from src.components.widgets import card, centered
-from src.labels import error_message, label
+from src.labels import error_message, label, set_language
 from src.state import AppState
 
 
@@ -35,6 +35,15 @@ def build_login_view(page: ft.Page, state: AppState, show) -> ft.Control:
         finally:
             client.close()
         state.set_session(session["token"], session["user"])
+        settings_client = ApiClient(state.base_url, state.token)
+        try:
+            settings = settings_client.get_settings()
+            state.settings = settings
+            set_language(str(settings.get("language", "ne")))
+        except (ApiError, ApiUnreachable):
+            pass
+        finally:
+            settings_client.close()
         show("shell")
 
     def on_login(e) -> None:

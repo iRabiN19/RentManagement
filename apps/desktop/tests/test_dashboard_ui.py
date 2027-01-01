@@ -130,12 +130,12 @@ def test_dashboard_shows_counts_totals_overdue_and_recent_payments(monkeypatch):
     view = dashboard_view.build_dashboard_view(page, state)
 
     texts = _texts(view)
-    assert "Properties: 2" in texts
-    assert "Units: 1" in texts
-    assert "Tenants: 3" in texts
-    assert "Agreements: 1" in texts
-    assert "Billed: 17100.00" in texts
-    assert "Paid: 9000.00" in texts
+    assert f"{label('dashboard.properties')}: 2" in texts
+    assert f"{label('dashboard.units')}: 1" in texts
+    assert f"{label('dashboard.tenants')}: 3" in texts
+    assert f"{label('dashboard.agreements')}: 1" in texts
+    assert f"{label('dashboard.total.billed')}: 17100.00" in texts
+    assert f"{label('dashboard.total.paid')}: 9000.00" in texts
     assert any("Sita" in text for text in texts)
     assert any("2082-0001" in text for text in texts)
     assert any("8000.00" in text for text in texts)
