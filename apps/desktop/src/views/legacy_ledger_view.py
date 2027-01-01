@@ -27,7 +27,7 @@ def _api_error(exc: ApiError | ApiUnreachable) -> str:
 
 
 def build_legacy_ledger_view(page: ft.Page, state: AppState) -> ft.Control:
-    body = ft.Column([ft.Text(label("common.loading"))], spacing=12)
+    body = ft.ListView(spacing=12, height=500, build_controls_on_demand=True)
     summary = ft.Text("", weight=ft.FontWeight.BOLD)
     error_text = ft.Text("", color=ft.Colors.ERROR)
     status_filter = ft.Dropdown(
