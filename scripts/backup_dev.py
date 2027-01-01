@@ -78,6 +78,7 @@ def main() -> int:
                 tool,
                 f"--defaults-extra-file={defaults}",
                 "--single-transaction",
+                "--no-tablespaces",
                 "--routines",
                 "--events",
                 f"--result-file={out_file}",
