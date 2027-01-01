@@ -20,17 +20,20 @@ def build_start_agreement_view(
     tenant_id: int | None = None,
     back_property: int | None = None,
 ) -> ft.Control:
+    def go_back(e=None) -> None:
+        if back_property is not None:
+            go("property_detail", property_id=back_property)
+        elif tenant_id is not None:
+            go("tenant_detail", tenant_id=tenant_id)
+        else:
+            go("tenants")
+
     body = ft.Column([ft.Text(label("common.loading"))], spacing=12)
     root = ft.Column(
         [
             ft.Row(
                 [
-                    ft.TextButton(
-                        content=label("properties.back"),
-                        on_click=lambda e: go("property_detail", property_id=back_property)
-                        if back_property
-                        else go("tenants"),
-                    ),
+                    ft.TextButton(content=label("properties.back"), on_click=go_back),
                     ft.Text(label("start.heading"), size=22, weight=ft.FontWeight.BOLD),
                 ]
             ),
@@ -160,7 +163,12 @@ def build_start_agreement_view(
                 return
             finally:
                 client.close()
-            go("agreement_detail", agreement_id=created["id"])
+            if back_property is not None:
+                go("agreement_detail", agreement_id=created["id"], back_property=back_property)
+            elif tenant_id is not None:
+                go("agreement_detail", agreement_id=created["id"], tenant_id=tenant_id)
+            else:
+                go("agreement_detail", agreement_id=created["id"])
 
         def on_save(e) -> None:
             tid = tenant_id if tenant_id is not None else (
@@ -279,7 +287,7 @@ def build_start_agreement_view(
                     ft.Row(
                         [
                             save_button,
-                            ft.TextButton(content=label("start.cancel"), on_click=lambda e: go("properties")),
+                            ft.TextButton(content=label("start.cancel"), on_click=go_back),
                         ]
                     ),
                 ],

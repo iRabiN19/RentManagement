@@ -7,6 +7,8 @@ from src.labels import label
 from src.state import AppState
 from src.views.agreement_detail_view import build_agreement_detail_view
 from src.views.devices_view import build_devices_view
+from src.views.dues_view import build_dues_view
+from src.views.legacy_ledger_view import build_legacy_ledger_view
 from src.views.placeholder_view import build_placeholder_view
 from src.views.properties_view import build_properties_view
 from src.views.property_detail_view import build_property_detail_view
@@ -19,6 +21,8 @@ NAV_ITEMS = [
     ("dashboard", ft.Icons.DASHBOARD),
     ("properties", ft.Icons.APARTMENT),
     ("tenants", ft.Icons.PEOPLE),
+    ("dues", ft.Icons.RECEIPT_LONG),
+    ("legacy", ft.Icons.FACT_CHECK),
     ("payments", ft.Icons.PAYMENT),
     ("reports", ft.Icons.BAR_CHART),
     ("devices", ft.Icons.PHONE_ANDROID),
@@ -55,7 +59,14 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
             )
         elif view == "agreement_detail":
             title.value = label("agreements.detail.title")
-            control = build_agreement_detail_view(page, state, navigate, params["agreement_id"])
+            control = build_agreement_detail_view(
+                page,
+                state,
+                navigate,
+                params["agreement_id"],
+                tenant_id=params.get("tenant_id"),
+                back_property=params.get("back_property"),
+            )
         else:
             title.value = label(f"nav.{view}")
             control = build_placeholder_view(view)
@@ -72,6 +83,10 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
             return build_properties_view(page, state, navigate)
         if key == "tenants":
             return build_tenants_view(page, state, navigate)
+        if key == "dues":
+            return build_dues_view(page, state, navigate)
+        if key == "legacy":
+            return build_legacy_ledger_view(page, state)
         return build_placeholder_view(key)
 
     def on_nav_change(e) -> None:

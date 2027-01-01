@@ -197,3 +197,74 @@ class ApiClient:
             f"/api/v1/agreements/{agreement_id}/terminate",
             {"end_date_ad": end_date_ad, "reason": reason},
         )
+
+    # Dues, ledger, readings, rent changes and discounts
+    def get_today_calendar(self) -> dict[str, Any]:
+        return self._request("GET", "/api/v1/calendar/today")
+
+    def list_dues(
+        self,
+        bs_year: int,
+        bs_month: int,
+        status: str | None = None,
+        property_id: int | None = None,
+        q: str | None = None,
+    ) -> dict[str, Any]:
+        params = [f"bs_year={bs_year}", f"bs_month={bs_month}"]
+        if status:
+            params.append(f"status={status}")
+        if property_id is not None:
+            params.append(f"property_id={property_id}")
+        if q and q.strip():
+            params.append(f"q={q.strip()}")
+        return self._request("GET", "/api/v1/dues?" + "&".join(params))
+
+    def outstanding_dues(self, as_of: str | None = None) -> dict[str, Any]:
+        suffix = f"?as_of={as_of}" if as_of else ""
+        return self._request("GET", f"/api/v1/dues/outstanding{suffix}")
+
+    def get_due(self, due_id: int) -> dict[str, Any]:
+        return self._request("GET", f"/api/v1/rent-dues/{due_id}")
+
+    def get_ledger(self, agreement_id: int) -> dict[str, Any]:
+        return self._request("GET", f"/api/v1/agreements/{agreement_id}/ledger")
+
+    def create_rent_change(self, agreement_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", f"/api/v1/agreements/{agreement_id}/rent-changes", payload)
+
+    def list_readings(self, agreement_id: int) -> dict[str, Any]:
+        return self._request("GET", f"/api/v1/agreements/{agreement_id}/readings")
+
+    def create_reading(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", "/api/v1/meter-readings", payload)
+
+    def correct_reading(self, reading_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("PATCH", f"/api/v1/meter-readings/{reading_id}", payload)
+
+    def add_discount(self, due_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", f"/api/v1/rent-dues/{due_id}/discounts", payload)
+
+    def void_discount(self, discount_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", f"/api/v1/discounts/{discount_id}/void", payload)
+
+    # Legacy ledger review
+    def list_legacy_ledger(
+        self,
+        status: str | None = None,
+        page: int | None = None,
+        q: str | None = None,
+    ) -> dict[str, Any]:
+        params: list[str] = []
+        if status:
+            params.append(f"status={status}")
+        if page is not None:
+            params.append(f"page={page}")
+        if q and q.strip():
+            from urllib.parse import quote_plus
+
+            params.append(f"q={quote_plus(q.strip())}")
+        suffix = "?" + "&".join(params) if params else ""
+        return self._request("GET", f"/api/v1/legacy-ledger{suffix}")
+
+    def update_legacy_ledger(self, row_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("PATCH", f"/api/v1/legacy-ledger/{row_id}", payload)

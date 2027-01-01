@@ -10,16 +10,35 @@ from src.components.forms import error_text, money_text, parse_date
 from src.components.widgets import card
 from src.labels import label
 from src.state import AppState
+from src.views.dues_dialogs import (
+    open_reading_dialog,
+    open_rent_change_dialog,
+    previous_reading,
+)
 
 
-def build_agreement_detail_view(page: ft.Page, state: AppState, go, agreement_id: int) -> ft.Control:
+def build_agreement_detail_view(
+    page: ft.Page,
+    state: AppState,
+    go,
+    agreement_id: int,
+    tenant_id: int | None = None,
+    back_property: int | None = None,
+) -> ft.Control:
+    def go_back(e=None) -> None:
+        if back_property is not None:
+            go("property_detail", property_id=back_property)
+        elif tenant_id is not None:
+            go("tenant_detail", tenant_id=tenant_id)
+        else:
+            go("properties")
     body = ft.Column([ft.Text(label("common.loading"))], spacing=12)
     status = ft.Text("")
     root = ft.Column(
         [
             ft.Row(
                 [
-                    ft.TextButton(content=label("properties.back"), on_click=lambda e: go("properties")),
+                    ft.TextButton(content=label("properties.back"), on_click=go_back),
                     ft.Text(label("agreements.detail.title"), size=22, weight=ft.FontWeight.BOLD),
                 ]
             ),
@@ -40,6 +59,7 @@ def build_agreement_detail_view(page: ft.Page, state: AppState, go, agreement_id
         client = ApiClient(state.base_url, state.token)
         try:
             agreement = client.get_agreement(agreement_id)
+            ledger = client.get_ledger(agreement_id)
         except ApiError as exc:
             body.controls = [ft.Text(error_text(exc.code, exc.params), color=ft.Colors.ERROR)]
             page.update()
@@ -50,10 +70,52 @@ def build_agreement_detail_view(page: ft.Page, state: AppState, go, agreement_id
             return
         finally:
             client.close()
-        render(agreement)
+        render(agreement, ledger)
         page.update()
 
-    def render(agreement: dict[str, Any]) -> None:
+    def refresh() -> None:
+        page.run_thread(load)
+
+    def enter_reading(row: dict[str, Any], agreement: dict[str, Any]) -> None:
+        def fetch() -> None:
+            client = ApiClient(state.base_url, state.token)
+            try:
+                readings = client.list_readings(agreement_id)["items"]
+                settings = client.get_settings()
+                previous = previous_reading(agreement, readings, row["bs_year"], row["bs_month"])
+                rate = str(settings.get("electricity_rate_per_unit", "15"))
+            except (ApiError, ApiUnreachable):
+                return
+            finally:
+                client.close()
+            open_reading_dialog(
+                page, state, "dues.reading.title_enter", agreement_id,
+                row["bs_year"], row["bs_month"], previous, rate, refresh,
+            )
+
+        page.run_thread(fetch)
+
+    def correct_reading(row: dict[str, Any]) -> None:
+        def fetch() -> None:
+            client = ApiClient(state.base_url, state.token)
+            try:
+                detail = client.get_due(row["id"])
+            except (ApiError, ApiUnreachable):
+                return
+            finally:
+                client.close()
+            reading = detail.get("reading")
+            if not reading:
+                return
+            open_reading_dialog(
+                page, state, "dues.reading.title_correct", agreement_id,
+                row["bs_year"], row["bs_month"], reading["previous_reading"],
+                reading["rate_per_unit"], refresh, reading_id=reading["id"],
+            )
+
+        page.run_thread(fetch)
+
+    def render(agreement: dict[str, Any], ledger: dict[str, Any]) -> None:
         tenant = agreement.get("tenant") or {}
         unit = agreement.get("unit") or {}
         prop = agreement.get("property") or {}
@@ -125,12 +187,64 @@ def build_agreement_detail_view(page: ft.Page, state: AppState, go, agreement_id
                     [ft.Button(content=label("agreements.terminate"), on_click=lambda e: open_terminate())]
                 )
             )
-        controls.extend(
-            [
-                card(ft.Text(label("agreements.placeholders.dues"))),
-                card(ft.Text(label("agreements.placeholders.rent_changes"))),
-            ]
-        )
+        ledger_rows: list[ft.Control] = [
+            ft.Text(
+                f"{label('ledger.current_rent', rent=ledger['current_rent'])} · "
+                f"{label('ledger.credit', amount=ledger['opening_credit_remaining'])} · "
+                f"{label('ledger.outstanding', amount=ledger['totals']['balance'])}",
+                size=14,
+            ),
+            ft.Row(
+                [
+                    ft.Button(
+                        content=label("dues.rent_change.title"),
+                        on_click=lambda e: open_rent_change_dialog(
+                            page, state, agreement_id, ledger["items"][-1]["bs_year"] if ledger["items"] else 2082, refresh
+                        ),
+                    )
+                ]
+            ),
+            ft.Row(
+                [
+                    ft.Text(label("dues.col.overdue"), width=100, weight=ft.FontWeight.W_600),
+                    ft.Text(label("dues.col.balance"), width=100, weight=ft.FontWeight.W_600),
+                    ft.Text(label("dues.col.status"), width=120, weight=ft.FontWeight.W_600),
+                ]
+            ),
+        ]
+        if not ledger["items"]:
+            ledger_rows.append(ft.Text(label("ledger.empty")))
+        for row in ledger["items"]:
+            ledger_rows.append(
+                ft.Row(
+                    [
+                        ft.Text(f"{row['month_label_en']} — {row['billed']}", width=220),
+                        ft.Text(row["balance"], width=100),
+                        ft.Text(label(f"dues.status.{row['status']}"), width=120),
+                        ft.TextButton(
+                            content=label("dues.enter_reading"),
+                            visible=row["reading_pending"],
+                            on_click=lambda e, r=row: enter_reading(r, agreement),
+                        ),
+                        ft.TextButton(
+                            content=label("dues.correct_reading"),
+                            visible=not row["reading_pending"] and row["meter_reading_id"] is not None,
+                            on_click=lambda e, r=row: correct_reading(r),
+                        ),
+                    ]
+                )
+            )
+        controls.append(card(ft.Column([ft.Text(label("ledger.title"), size=18, weight=ft.FontWeight.BOLD), *ledger_rows], spacing=8)))
+        history: list[ft.Control] = [ft.Text(label("ledger.rent_changes"), size=18, weight=ft.FontWeight.BOLD)]
+        if not agreement.get("rent_changes"):
+            history.append(ft.Text(label("ledger.no_changes")))
+        for change in agreement.get("rent_changes", []):
+            history.append(
+                ft.Text(
+                    f"{change['month_label_en']} → {change['new_rent']} ({change.get('reason') or '-'})"
+                )
+            )
+        controls.append(card(ft.Column(history, spacing=6)))
         body.controls = controls
 
     def do_terminate(end_value: str, reason: str, form_status: ft.Text, button: ft.Button) -> None:

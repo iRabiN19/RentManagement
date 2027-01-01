@@ -85,7 +85,11 @@ def build_tenant_detail_view(page: ft.Page, state: AppState, go, tenant_id: int)
             actions.append(
                 ft.Button(
                     content=label("tenants.view_agreement"),
-                    on_click=lambda e: go("agreement_detail", agreement_id=agreement["agreement_id"]),
+                    on_click=lambda e: go(
+                        "agreement_detail",
+                        agreement_id=agreement["agreement_id"],
+                        tenant_id=tenant_id,
+                    ),
                 )
             )
         else:
