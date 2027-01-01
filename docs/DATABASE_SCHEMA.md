@@ -247,7 +247,14 @@ Staging table for transcribed paper ledger rows. Raw handwritten values are stor
 | created_at | DATETIME | no | UTC |
 | updated_at | DATETIME | no | UTC |
 
-Unique: `uq_legacy_ledger_page_row` (source_page, source_row). Load rows with `python scripts/import_ledger_csv.py`. After the verified columns are filled, load them into tenants, agreements, dues, readings and payments with `python scripts/import_verified_ledger.py --apply`.
+Unique: `uq_legacy_ledger_page_row` (source_page, source_row). Load rows with `python scripts/import_ledger_csv.py`. After the verified columns are filled, create a mapping CSV with columns `page,property,unit,tenant` that points each ledger page to an existing property, unit and tenant. Then load the rows into agreements, dues, readings and payments with `python scripts/import_verified_ledger.py --mapping pages.csv --apply`.
+
+### receipt_counters
+
+| Column | Type | Null | Key / notes |
+|---|---|---|---|
+| bs_year | SMALLINT | no | PK `pk_receipt_counters` |
+| last_seq | INTEGER | no | last receipt number used in that BS year |
 
 ## ERD (master data, pairing and dues tables)
 
@@ -284,5 +291,6 @@ devices (standalone; token checked by the X-Device-Token gate)
 | `0004_legacy_ledger_rows` | `0003_dues_readings_discounts` | Creates `legacy_ledger_rows` for the transcribed paper ledger; downgrade drops it. |
 | `0005_payments_allocations` | `0004_legacy_ledger_rows` | Creates `payments` and `payment_allocations`; downgrade drops `payment_allocations`, then `payments`. |
 | `0006_drop_legacy_import_batch` | `0005_payments_allocations` | Drops the unused `legacy_ledger_rows.import_batch` column; downgrade adds it back. |
+| `0007_receipt_counters` | `0006_drop_legacy_import_batch` | Creates `receipt_counters` for receipt numbers per BS year; downgrade drops it. |
 
 Run migrations from `backend/` with `.venv` active: `python -m alembic upgrade head`, `python -m alembic current`, `python -m alembic history`.

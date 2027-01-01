@@ -22,6 +22,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 TABLES_IN_DELETE_ORDER = [
     "payment_allocations",
     "payments",
+    "receipt_counters",
     "legacy_ledger_rows",
     "discounts",
     "rent_dues",

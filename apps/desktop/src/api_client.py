@@ -61,6 +61,25 @@ class ApiClient:
             )
         return body
 
+    def _request_bytes(self, path: str) -> bytes:
+        try:
+            response = self._http.get(path, headers=self._headers())
+        except httpx.HTTPError as exc:
+            raise ApiUnreachable(str(exc)) from exc
+        if response.status_code >= 400:
+            try:
+                body = response.json()
+            except ValueError:
+                body = None
+            error = (body or {}).get("error", {})
+            raise ApiError(
+                response.status_code,
+                error.get("code", "BAD_RESPONSE"),
+                error.get("params", {}),
+                error.get("message", ""),
+            )
+        return response.content
+
     def health(self) -> dict[str, Any]:
         return self._request("GET", "/api/v1/health")
 
@@ -268,3 +287,33 @@ class ApiClient:
 
     def update_legacy_ledger(self, row_id: int, payload: dict[str, Any]) -> dict[str, Any]:
         return self._request("PATCH", f"/api/v1/legacy-ledger/{row_id}", payload)
+
+    # Payments and receipts
+    def list_payments(self, include_void: bool = True, q: str = "") -> dict[str, Any]:
+        from urllib.parse import quote_plus
+
+        params = [f"include_void={'true' if include_void else 'false'}"]
+        if q.strip():
+            params.append(f"q={quote_plus(q.strip())}")
+        return self._request("GET", "/api/v1/payments?" + "&".join(params))
+
+    def get_payment(self, payment_id: int) -> dict[str, Any]:
+        return self._request("GET", f"/api/v1/payments/{payment_id}")
+
+    def get_receipt_pdf(
+        self, payment_id: int, lang: str = "ne", duplicate: bool = False
+    ) -> bytes:
+        from urllib.parse import urlencode
+
+        params = {"lang": lang}
+        if duplicate:
+            params["mark"] = "duplicate"
+        return self._request_bytes(
+            f"/api/v1/payments/{payment_id}/receipt.pdf?{urlencode(params)}"
+        )
+
+    def create_payment(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", "/api/v1/payments", payload)
+
+    def void_payment(self, payment_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", f"/api/v1/payments/{payment_id}/void", payload)

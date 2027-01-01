@@ -25,3 +25,12 @@ def https_verify() -> str | bool:
     """Certificate file for HTTPS checks; normal system check if the file is missing."""
     path = cert_file()
     return path if Path(path).is_file() else True
+
+
+def app_data_dir() -> Path:
+    """Folder for app data, including saved receipt PDFs."""
+    override = os.environ.get("RENTAPP_DATA_DIR")
+    if override:
+        return Path(override)
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home())
+    return Path(base) / "RentApp"

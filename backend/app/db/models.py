@@ -299,6 +299,13 @@ class Payment(Base, CreatedUpdated):
     void_reason: Mapped[str | None] = mapped_column(String(300))
 
 
+class ReceiptCounter(Base):
+    __tablename__ = "receipt_counters"
+
+    bs_year: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    last_seq: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
 class PaymentAllocation(Base):
     __tablename__ = "payment_allocations"
     __table_args__ = (

@@ -9,7 +9,7 @@ def test_health_setup_required_when_no_users(client):
     body = response.json()
     assert body["status"] == "ok"
     assert body["api_version"] == "0.1.0"
-    assert body["schema_version"] == "0006_drop_legacy_import_batch"
+    assert body["schema_version"] == "0007_receipt_counters"
     assert body["setup_required"] is True
     assert datetime.fromisoformat(body["time"])
 

@@ -10,6 +10,7 @@ from app.api import (
     dues,
     legacy_ledger,
     pairing,
+    payments,
     properties,
     settings,
     tenants,
@@ -33,6 +34,7 @@ def create_app() -> FastAPI:
     app.include_router(agreements.router)
     app.include_router(dues.router)
     app.include_router(legacy_ledger.router)
+    app.include_router(payments.router)
 
     @app.on_event("startup")
     def _ensure_dues_on_startup() -> None:

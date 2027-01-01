@@ -164,6 +164,10 @@ Every error, including 404, 422 and 500, has this shape:
 | POST | `/api/v1/discounts/{id}/void` | Bearer | `{reason}` | 200 due detail |
 | GET | `/api/v1/legacy-ledger?status=&page=&q=` | Bearer | — | 200 `{items, total, summary, pages}` with raw and verified values |
 | PATCH | `/api/v1/legacy-ledger/{id}` | Bearer | `{verified_date_bs?, verified_rent?, verified_unit_reading?, verified_batti?, verified_fohor?}` | 200 row with `confirmed` |
+| POST | `/api/v1/payments` | Bearer | `{agreement_id, payment_date_ad, allocations: [{rent_due_id, amount}], note?}` | 201 payment detail with receipt number |
+| GET | `/api/v1/payments?include_void=&q=` | Bearer | — | 200 `{items, total, limited}` |
+| GET | `/api/v1/payments/{id}` | Bearer | — | 200 payment detail with allocations and void info |
+| POST | `/api/v1/payments/{id}/void` | Bearer | `{reason}` | 200 payment detail |
 
 Public user fields: `id`, `username`, `display_name`, `is_active`, `created_at`.
 Hashes are never returned.
@@ -172,7 +176,7 @@ Notes:
 
 - `username` must match `^[a-z0-9_]{3,30}$`. Login lowercases the username.
 - `GET /api/v1/health` returns `schema_version` from `alembic_version` (currently
-  `0006_drop_legacy_import_batch`) and `setup_required`, which is `true` while the `users`
+  `0007_receipt_counters`) and `setup_required`, which is `true` while the `users`
   table is empty. The desktop app uses it to choose the setup or login screen.
 - `POST /api/v1/setup/owner` works only when the `users` table is empty.
 - `POST /api/v1/auth/logout` revokes only the current session.
@@ -269,7 +273,7 @@ No secrets belong in settings.
    **Close**.
 5. Open `GET /api/v1/auth/me`, click **Execute**. Expect `200` with the user.
 6. Open `GET /api/v1/health`, click **Execute**. Expect `200` and
-   `schema_version: 0006_drop_legacy_import_batch`.
+   `schema_version: 0007_receipt_counters`.
 
 ## Try it with PowerShell
 

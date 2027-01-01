@@ -9,6 +9,7 @@ from src.views.agreement_detail_view import build_agreement_detail_view
 from src.views.devices_view import build_devices_view
 from src.views.dues_view import build_dues_view
 from src.views.legacy_ledger_view import build_legacy_ledger_view
+from src.views.payments_view import build_payments_view
 from src.views.placeholder_view import build_placeholder_view
 from src.views.properties_view import build_properties_view
 from src.views.property_detail_view import build_property_detail_view
@@ -87,6 +88,8 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
             return build_dues_view(page, state, navigate)
         if key == "legacy":
             return build_legacy_ledger_view(page, state)
+        if key == "payments":
+            return build_payments_view(page, state)
         return build_placeholder_view(key)
 
     def on_nav_change(e) -> None:

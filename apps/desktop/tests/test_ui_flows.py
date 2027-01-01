@@ -109,6 +109,9 @@ class _TenantClient:
             "items": [],
         }
 
+    def get_today_calendar(self):
+        return {"bs": {"year": 2083, "month": 9}}
+
     def close(self):
         pass
 
