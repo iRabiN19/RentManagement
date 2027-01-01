@@ -8,10 +8,16 @@ from fastapi import APIRouter, Body, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+import socket
+
 from app.api.deps import current_user, get_db, loopback_guard
 from app.api.errors import ApiError
 from app.db.base import utcnow
 from app.db.models import AppSetting, User
+from app.security.certs import current_fingerprint
+from app.security.network import lan_ipv4
+from app.config import settings as app_settings
+
 from app.schemas.settings import DEFAULTS, validate_setting
 
 logger = logging.getLogger(__name__)
@@ -37,6 +43,23 @@ def read_settings(db: Session) -> dict[str, Any]:
             continue
         result[row.key] = clean
     return result
+
+
+@router.get("/settings/server-info")
+def server_info(
+    _user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> dict:
+    stored = read_settings(db)
+    allow_lan = bool(stored.get("allow_lan", False))
+    ip = lan_ipv4()
+    return {
+        "lan_ip": ip,
+        "port": app_settings.api_port,
+        "fingerprint": current_fingerprint(),
+        "allow_lan": allow_lan,
+        "lan_bound": bool(allow_lan and ip is not None),
+        "server_name": socket.gethostname(),
+    }
 
 
 @router.get("/settings")

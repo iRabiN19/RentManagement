@@ -109,9 +109,9 @@ def read_last_port(data_dir: str | None) -> str | None:
     return value or None
 
 
-def write_last_port(data_dir: str, value: str) -> None:
+def write_last_port(data_dir: str, value: str | int) -> None:
     try:
-        _app_file(data_dir, "last_port").write_text(value.strip(), encoding="utf-8")
+        _app_file(data_dir, "last_port").write_text(str(value).strip(), encoding="utf-8")
     except OSError:
         pass
 

@@ -1,7 +1,10 @@
 """Pairing endpoints: short-lived codes, device claiming, device management."""
 
+import logging
 import secrets
 import string
+
+logger = logging.getLogger(__name__)
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -53,6 +56,7 @@ def create_pairing_session(
     )
     db.add(row)
     db.commit()
+    logger.info("pairing session created by user %s", auth.user.id)
     port = request.url.port or 443
     return {
         "id": row.id,
@@ -102,6 +106,7 @@ def claim_pairing(
     db.add(device)
     db.commit()
     throttle.reset(client_host)
+    logger.info("device %s paired from %s", device.id, client_host)
     return {"device_id": device.id, "device_token": token}
 
 
@@ -137,4 +142,5 @@ def revoke_device(
         device.is_revoked = True
         device.revoked_at = utcnow()
         db.commit()
+        logger.info("device %s revoked", device_id)
     return Response(status_code=204)

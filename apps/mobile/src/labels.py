@@ -49,11 +49,11 @@ EN = {
     "pair.code": "Pairing code",
     "pair.submit": "Pair",
     "pair.back": "Back",
-    "pair.reconnect": "Re-scan or re-type the code",
     "pair.success": "Paired successfully",
     "pair.error.invalid_code": "Invalid pairing code",
     "pair.error.expired": "Pairing code expired",
     "pair.error.used": "Pairing code already used",
+    "pair.error.rate_limited": "Too many attempts. Wait and try again.",
     "pair.error.unreachable": "Cannot reach the PC",
     "pair.error.host_required": "Enter the PC address",
     "pair.error.cert_changed": "This PC showed a different certificate than before. If you reset the PC, forget the saved certificate, then pair again.",
@@ -112,11 +112,11 @@ NE = {
     "pair.code": "जोड्ने कोड",
     "pair.submit": "जोड्नुहोस्",
     "pair.back": "पछाडि",
-    "pair.reconnect": "फेरि स्क्यान गर्नुहोस् वा कोड टाइप गर्नुहोस्",
     "pair.success": "सफलतापूर्वक जोडियो",
     "pair.error.invalid_code": "जोड्ने कोड अमान्य छ",
     "pair.error.expired": "जोड्ने कोडको समय सकियो",
     "pair.error.used": "जोड्ने कोड पहिले नै प्रयोग भइसकेको छ",
+    "pair.error.rate_limited": "धेरै प्रयास भयो। केही समयपछि फेरि प्रयास गर्नुहोस्।",
     "pair.error.unreachable": "कम्प्युटरसँग जोड्न सकिएन",
     "pair.error.host_required": "कम्प्युटर ठेगाना लेख्नुहोस्",
     "pair.error.cert_changed": "यो कम्प्युटरले पहिलेभन्दा फरक प्रमाणपत्र देखायो। कम्प्युटर रिसेट गर्नुभएको हो भने सुरक्षित प्रमाणपत्र बिर्सेर फेरि जोड्नुहोस्।",
@@ -134,6 +134,12 @@ MONTHS_NE = [
 FONT_SAMPLE = "मासिक भाडा तिर्नुपर्ने मिति: मंसिर 5 गते"
 
 
-def label(lang: str, key: str) -> str:
+def label(lang: str, key: str, **kwargs) -> str:
     table = NE if lang == "ne" else EN
-    return table.get(key, key)
+    text = table.get(key, key)
+    if kwargs:
+        try:
+            text = text.format(**kwargs)
+        except (KeyError, ValueError, IndexError):
+            pass
+    return text

@@ -14,9 +14,11 @@ Runs at the end of every APK build (scripts/build_mobile.py):
 2. HTTPS listener flow (always runs, no phone needed): starts the real dev
    launcher `scripts/run_backend.py` (HTTPS on port 8443 with the app
    certificate, LAN bind, test database) and walks the same flow through it,
-   claiming with the LAN address from the pairing session. It also logs the
-   phone in with the saved device token and reads /auth/me with the session,
-   then checks that a revoked device cannot log in. Fails if port 8443 is in use.
+   claiming with the LAN address from the pairing session. It also checks the
+   failure paths: wrong, expired and used codes, throttle lockout, changed
+   certificate and revoked token. It logs the phone in with the saved device
+   token and reads /auth/me with the session, then checks that a revoked device
+   cannot log in. Fails if port 8443 is in use.
 3. Device check (always runs): uses a connected adb device, or starts the
    `rentapp_test` emulator when none is connected. Installs the APK, opens it
    and confirms the app process stays alive with no crash. If no device is
@@ -305,6 +307,20 @@ def _run_listener_flow() -> int:
         _wait_for_listener(client, process, log)
         _clean_test_tables(engine)
 
+        # Throttle lockout is checked on the loopback address so it uses a
+        # separate throttle key and does not block the LAN pairing flow below.
+        for _ in range(5):
+            try:
+                claim_device("127.0.0.1", LISTENER_PORT, "000000", expected_fingerprint=fingerprint)
+                _check(False, "wrong pairing code is rejected on 8443")
+            except RuntimeError as exc:
+                _check(str(exc) == "PAIR_CODE_INVALID", "wrong pairing code is rejected on 8443")
+        try:
+            claim_device("127.0.0.1", LISTENER_PORT, "000000", expected_fingerprint=fingerprint)
+            _check(False, "pairing throttle locks out after repeated failures on 8443")
+        except RuntimeError as exc:
+            _check(str(exc) == "RATE_LIMITED", "pairing throttle locks out after repeated failures on 8443")
+
         response = client.post("/api/v1/setup/owner", json=OWNER)
         _check(response.status_code == 201, "owner setup on 8443")
         response = client.post(
@@ -323,6 +339,46 @@ def _run_listener_flow() -> int:
             "session reports the app certificate fingerprint",
         )
         host = session["host"]
+
+        # Changed certificate: the phone refuses to send the code before the request.
+        try:
+            claim_device(host, LISTENER_PORT, session["code"], "Listener phone", expected_fingerprint="0" * 64)
+            _check(False, "changed certificate is rejected before pairing on 8443")
+        except RuntimeError as exc:
+            _check(str(exc) == "PAIR_CERT_CHANGED", "changed certificate is rejected before pairing on 8443")
+
+        # Expired code: an expired row is rejected with PAIR_CODE_EXPIRED.
+        expired_code = "111111" if session["code"] != "111111" else "222222"
+        from sqlalchemy.orm import Session as DbSession
+
+        from app.db.base import utcnow as _utcnow
+        from app.db.models import PairingCode as _PairingCode
+        from app.security.tokens import hash_token as _hash_token
+        from datetime import timedelta as _timedelta
+
+        with DbSession(engine) as db_session:
+            db_session.add(
+                _PairingCode(
+                    code_hash=_hash_token(expired_code),
+                    expires_at=_utcnow() - _timedelta(minutes=1),
+                )
+            )
+            db_session.commit()
+        try:
+            claim_device(host, LISTENER_PORT, expired_code, "Listener phone", expected_fingerprint=fingerprint)
+            _check(False, "expired pairing code is rejected on 8443")
+        except RuntimeError as exc:
+            _check(str(exc) == "PAIR_CODE_EXPIRED", "expired pairing code is rejected on 8443")
+
+        # Wrong code: a code that does not exist is rejected with PAIR_CODE_INVALID.
+        wrong_code = "000000"
+        if wrong_code in (session["code"], expired_code):
+            wrong_code = "999999"
+        try:
+            claim_device(host, LISTENER_PORT, wrong_code, "Listener phone", expected_fingerprint=fingerprint)
+            _check(False, "wrong pairing code is rejected on 8443")
+        except RuntimeError as exc:
+            _check(str(exc) == "PAIR_CODE_INVALID", "wrong pairing code is rejected on 8443")
 
         # The phone claims through the LAN address shown in the Connect phone dialog.
         claim = claim_device(host, LISTENER_PORT, session["code"], "Listener phone")
@@ -351,6 +407,18 @@ def _run_listener_flow() -> int:
             "phone token passes the device gate before revoke on 8443",
         )
 
+        # Changed certificate on the phone side is rejected before login is sent.
+        with tempfile.TemporaryDirectory() as wrong_cert_dir:
+            Path(wrong_cert_dir, "device_token").write_text(token, encoding="utf-8")
+            Path(wrong_cert_dir, "last_host").write_text(host, encoding="utf-8")
+            Path(wrong_cert_dir, "last_port").write_text(str(LISTENER_PORT), encoding="utf-8")
+            Path(wrong_cert_dir, "pc_cert_sha256").write_text("0" * 64, encoding="utf-8")
+            try:
+                login_phone(wrong_cert_dir, OWNER["username"], OWNER["password"])
+                _check(False, "changed certificate is rejected for phone login on 8443")
+            except RuntimeError as exc:
+                _check(str(exc) == "PAIR_CERT_CHANGED", "changed certificate is rejected for phone login on 8443")
+
         # Phone side: login and /auth/me with the saved device token and pinned cert.
         with tempfile.TemporaryDirectory() as phone_dir:
             Path(phone_dir, "device_token").write_text(token, encoding="utf-8")
@@ -371,6 +439,11 @@ def _run_listener_flow() -> int:
                 f"/api/v1/devices/{claim['device_id']}/revoke", headers=headers
             )
             _check(response.status_code == 204, "device revoked on 8443")
+            try:
+                current_user_phone(phone_dir)
+                _check(False, "revoked phone session is rejected on 8443")
+            except RuntimeError as exc:
+                _check(str(exc) == "DEVICE_REVOKED", "revoked phone session is rejected on 8443")
             try:
                 login_phone(phone_dir, OWNER["username"], OWNER["password"])
                 _check(False, "revoked phone cannot log in on 8443")

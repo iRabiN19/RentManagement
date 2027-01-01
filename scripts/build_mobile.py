@@ -56,6 +56,13 @@ def _setup_signing() -> None:
             "Restore it from backup or set FLET_ANDROID_SIGNING_KEY_STORE."
         )
     if not os.environ.get("FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD"):
+        props = Path.home() / "rentapp-keys" / "release-keystore.properties"
+        if props.is_file():
+            for line in props.read_text(encoding="utf-8").splitlines():
+                if line.startswith("STORE_PASSWORD="):
+                    os.environ["FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD"] = line.split("=", 1)[1].strip()
+                    break
+    if not os.environ.get("FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD"):
         raise SystemExit(
             "FLET_ANDROID_SIGNING_KEY_STORE_PASSWORD is not set. Set it in your shell "
             "before the build; passwords never go in the repo or pyproject.toml."

@@ -207,8 +207,8 @@ def build_devices_view(page: ft.Page, state: AppState) -> ft.Control:
             return
         show_status("")
         qr_url = (
-            f"gharbhadha://pair?host={session['host']}&port={session['port']}"
-            f"&code={session['code']}&fingerprint={session['fingerprint']}"
+            f"gharbhadha://pair?p={session['host']},{session['port']},"
+            f"{session['code']},{session['fingerprint']}"
         )
         qr_base64 = make_pair_qr(qr_url)
         page.show_dialog(

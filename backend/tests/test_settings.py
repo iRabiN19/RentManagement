@@ -158,3 +158,25 @@ def test_settings_error_body_shape(client, owner):
     assert error["code"] == "INVALID_SETTING_VALUE"
     assert isinstance(error["params"], dict)
     assert isinstance(error["message"], str) and error["message"]
+
+
+def test_server_info_requires_auth(client):
+    response = client.get("/api/v1/settings/server-info")
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "NOT_AUTHENTICATED"
+
+
+def test_server_info_returns_fields(client, owner, monkeypatch):
+    import app.api.settings as settings_api
+
+    monkeypatch.setattr(settings_api, "lan_ipv4", lambda: "192.168.1.23")
+    monkeypatch.setattr(settings_api, "current_fingerprint", lambda: "ab" * 32)
+    response = client.get("/api/v1/settings/server-info", headers=auth_headers(owner["token"]))
+    assert response.status_code == 200
+    body = response.json()
+    assert body["lan_ip"] == "192.168.1.23"
+    assert body["port"] is not None
+    assert body["fingerprint"] == "ab" * 32
+    assert body["allow_lan"] is False
+    assert body["lan_bound"] is False
+    assert body["server_name"]

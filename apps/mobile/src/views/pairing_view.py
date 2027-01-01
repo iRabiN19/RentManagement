@@ -26,10 +26,12 @@ from src.views.glass import BRAND_TEAL
 
 CLAIM_PATH = "/api/v1/pairing/claim"
 _ERROR_LABELS = {
+    "PAIR_CODE_INVALID": "pair.error.invalid_code",
     "PAIR_CODE_EXPIRED": "pair.error.expired",
     "PAIR_CODE_USED": "pair.error.used",
     "PAIR_UNREACHABLE": "pair.error.unreachable",
     "PAIR_CERT_CHANGED": "pair.error.cert_changed",
+    "RATE_LIMITED": "pair.error.rate_limited",
 }
 
 
@@ -89,11 +91,8 @@ def build_pairing_view(page: ft.Page, state: dict, show) -> ft.Control:
         state["view"] = "welcome"
         show()
 
-    def show_error(key: str, with_reconnect: bool = False) -> None:
-        message = label(lang, key)
-        if with_reconnect:
-            message = f"{message}. {label(lang, 'pair.reconnect')}"
-        status_text.value = message
+    def show_error(key: str) -> None:
+        status_text.value = label(lang, key)
         status_text.color = ft.Colors.ERROR
         page.update()
 
@@ -101,7 +100,7 @@ def build_pairing_view(page: ft.Page, state: dict, show) -> ft.Control:
         try:
             result = claim_device(host, port, code, expected_fingerprint=fingerprint)
         except RuntimeError as exc:
-            show_error(_ERROR_LABELS.get(str(exc), "pair.error.invalid_code"), with_reconnect=True)
+            show_error(_ERROR_LABELS.get(str(exc), "pair.error.invalid_code"))
             return
         token = result.get("device_token")
         if data_dir and token:
@@ -137,16 +136,11 @@ def build_pairing_view(page: ft.Page, state: dict, show) -> ft.Control:
         try:
             fingerprint = fetch_fingerprint(host, port)
         except RuntimeError:
-            show_error("pair.error.unreachable", with_reconnect=True)
+            show_error("pair.error.unreachable")
             return
         saved = read_pc_fingerprint(data_dir)
         expected = state.get("pair_expected_fingerprint")
-        if saved and saved != fingerprint:
-            show_error("pair.error.cert_changed")
-            reset_button.visible = True
-            page.update()
-            return
-        if expected and expected.lower() != fingerprint.lower():
+        if (saved and saved.lower() != fingerprint.lower()) or (expected and expected.lower() != fingerprint.lower()):
             show_error("pair.error.cert_changed")
             reset_button.visible = True
             page.update()

@@ -31,3 +31,4 @@ def test_create_pairing_session_without_lan_address(client, owner, monkeypatch, 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "NO_LAN_ADDRESS"
     assert db.scalar(select(PairingCode)) is None
+
