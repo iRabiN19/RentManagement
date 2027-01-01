@@ -33,7 +33,7 @@ FIELD_LABELS = {
 }
 
 
-def build_settings_view(page: ft.Page, state: AppState) -> ft.Control:
+def build_settings_view(page: ft.Page, state: AppState, on_language_change=None) -> ft.Control:
     body = ft.Column([ft.Text(label("common.loading"))], spacing=20)
     root = ft.Column(
         [
@@ -170,6 +170,8 @@ def build_settings_view(page: ft.Page, state: AppState) -> ft.Control:
                 apply_values(updated)
                 if "language" in changes:
                     set_language(str(updated.get("language", "ne")))
+                    if on_language_change is not None:
+                        on_language_change()
                 form_status.value = label("common.saved")
                 form_status.color = ft.Colors.PRIMARY
             finally:
