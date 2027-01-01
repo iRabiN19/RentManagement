@@ -1014,44 +1014,13 @@ def _format(key: str, params: dict | None, lang: str) -> str:
         return text
 
 
-def label(*args, lang=None, **params) -> str:
-    """Return a translated label.
-
-    Supports both ``label(key, ...)``, ``label(key, lang, ...)`` and
-    ``label(lang, key, ...)`` call styles.
-    """
-    key = None
-    if len(args) == 2:
-        if args[0] in ("en", "ne") and args[1] not in ("en", "ne"):
-            lang, key = args
-        elif args[1] in ("en", "ne") and args[0] not in ("en", "ne"):
-            key, lang = args
-        else:
-            key = args[0]
-            if params is None:
-                params = {}
-    elif len(args) == 1:
-        key = args[0]
-    elif len(args) == 0:
-        raise TypeError("label() missing key")
-    else:
-        raise TypeError("label() takes at most 2 positional arguments")
-    if key is None:
-        raise TypeError("label() missing key")
+def label(key: str, lang=None, **params) -> str:
+    """Return a translated label for key in the requested or active language."""
     return _format(key, params or None, _resolve_language(lang))
 
 
-def error_message(*args, params=None, lang=None, **kwargs) -> str:
-    """Return the message for an API error code in the active language."""
-    code = args[0] if args else kwargs.get("code")
-    if len(args) >= 2:
-        if isinstance(args[1], dict):
-            if params is None:
-                params = args[1]
-        elif args[1] in ("en", "ne"):
-            lang = args[1]
-    if len(args) >= 3 and args[2] in ("en", "ne"):
-        lang = args[2]
+def error_message(code, params=None, lang=None, **kwargs) -> str:
+    """Return the message for an API error code in the requested or active language."""
     if params is None:
         params = kwargs.get("params")
     key = f"error.{code}"
