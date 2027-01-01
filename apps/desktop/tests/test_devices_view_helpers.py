@@ -38,11 +38,11 @@ class _FakePage:
 
 
 def test_format_last_sync_none():
-    assert format_last_sync(None) == "Never"
+    assert format_last_sync(None) == label("devices.last_sync.never")
 
 
 def test_format_last_sync_empty():
-    assert format_last_sync("") == "Never"
+    assert format_last_sync("") == label("devices.last_sync.never")
 
 
 def test_format_last_sync_value():
@@ -50,11 +50,11 @@ def test_format_last_sync_value():
 
 
 def test_status_label_active():
-    assert status_label(False) == "Active"
+    assert status_label(False) == label("devices.status.active")
 
 
 def test_status_label_revoked():
-    assert status_label(True) == "Revoked"
+    assert status_label(True) == label("devices.status.revoked")
 
 
 def test_seconds_left_counts_down_and_stops_at_zero():

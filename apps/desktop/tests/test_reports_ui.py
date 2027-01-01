@@ -85,9 +85,9 @@ def test_reports_groups_monthly_income(monkeypatch):
     view = reports_view.build_reports_view(page, state)
 
     texts = _texts(view)
-    assert any("Baishakh 2082: Rs 9,000" in text for text in texts)
-    assert any("Jestha 2082: Rs 3,000" in text for text in texts)
-    assert any("Total income: Rs 12,000" in text for text in texts)
+    assert any(f"Baishakh 2082: {money_text(9000)}" in text for text in texts)
+    assert any(f"Jestha 2082: {money_text(3000)}" in text for text in texts)
+    assert any(f"{label('reports.total_income')}: {money_text(12000)}" in text for text in texts)
 
 
 def test_reports_empty_state(monkeypatch):

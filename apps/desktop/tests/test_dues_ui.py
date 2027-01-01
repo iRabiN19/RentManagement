@@ -279,7 +279,7 @@ def test_due_detail_dialog_shows_breakdown_and_history(monkeypatch):
     assert any("water leak" in text for text in texts)
     assert label("dues.detail.allocations") in texts
     assert "2082-0001 — 2025-04-14 — 4000.00" in texts
-    assert "2082-0002 — 2025-04-15 — 1000.00 (Voided)" in texts
+    assert f"2082-0002 — 2025-04-15 — 1000.00 ({label('dues.detail.voided')})" in texts
 
 
 def test_due_detail_dialog_shows_no_payment_message(monkeypatch):
