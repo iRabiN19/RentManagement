@@ -46,6 +46,10 @@ def start_backend_thread(base_url: str | None = None) -> threading.Thread:
 
     parsed = urlparse(base_url or api_base_url())
     host = parsed.hostname or "127.0.0.1"
+    # Bind to all interfaces so phones on the same LAN can reach the PC.
+    # Loopback-only binding would make pairing impossible.
+    if host in {"127.0.0.1", "localhost", "::1"}:
+        host = "0.0.0.0"
     port = parsed.port or 443
     ssl_args: dict[str, str] = {}
     if parsed.scheme == "https":
