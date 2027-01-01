@@ -95,13 +95,30 @@ def test_patch_legacy_row_saves_verified_values_and_marks_confirmed(client, owne
     after = client.get("/api/v1/legacy-ledger", headers=auth_headers(owner["token"])).json()
     assert after["summary"] == {"total": 3, "confirmed": 2, "unconfirmed": 1}
 
+    partial = client.patch(
+        f"/api/v1/legacy-ledger/{row_id}",
+        json={"verified_rent": "6500"},
+        headers=auth_headers(owner["token"]),
+    ).json()
+    assert partial["verified_date_bs"] == "2082/02/22"
+    assert partial["verified_rent"] == "6500"
+    assert partial["verified_unit_reading"] == "2003.3"
+    assert partial["verified_by"] == "Owner"
+
     cleared = client.patch(
         f"/api/v1/legacy-ledger/{row_id}",
-        json={"verified_date_bs": "", "verified_rent": None},
+        json={
+            "verified_date_bs": "",
+            "verified_rent": None,
+            "verified_unit_reading": None,
+            "verified_batti": None,
+            "verified_fohor": None,
+        },
         headers=auth_headers(owner["token"]),
     ).json()
     assert cleared["confirmed"] is False
     assert cleared["verified_date_bs"] is None
+    assert cleared["verified_unit_reading"] is None
     assert cleared["verified_by"] is None
     assert cleared["verified_at"] is None
 

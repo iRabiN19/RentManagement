@@ -5,8 +5,16 @@ Run without --apply to check the rows and see a summary:
 
     python scripts/import_verified_ledger.py [path-to-csv] [--apply]
 
-By default each page becomes one tenant under the property "Old rent records"
-and unit "Page N". Use --property and --owner to change these.
+To report unconfirmed rows and duplicate months without writing anything, use --check:
+
+    python scripts/import_verified_ledger.py ledger.csv --check
+
+To import, pass a mapping CSV with columns `page,property,unit,tenant` and --mapping:
+
+    python scripts/import_verified_ledger.py ledger.csv --mapping pages.csv --apply
+
+Every page in the ledger must exist in the mapping. The property name, unit
+label and tenant full name must already exist in the app.
 """
 
 from __future__ import annotations
@@ -51,10 +59,16 @@ UNVERIFIED_MARKS = ("?", "~", "[", "]", "—", "–")
 
 
 @dataclass
+class PageMapping:
+    property_name: str
+    unit_label: str
+    tenant_name: str
+
+
+@dataclass
 class LedgerRow:
     page: int
     row_no: int
-    tenant_name: str
     bs_year: int
     bs_month: int
     bs_day: int
@@ -72,6 +86,32 @@ class LedgerRow:
     @property
     def receipt_no(self) -> str:
         return f"LEGACY-{self.page:02d}-{self.row_no:03d}"
+
+
+def read_mapping(csv_path: Path) -> dict[int, PageMapping]:
+    mappings: dict[int, PageMapping] = {}
+    with csv_path.open(encoding="utf-8", newline="") as handle:
+        for raw in csv.DictReader(handle):
+            page_text = (raw.get("page") or "").strip()
+            try:
+                page = int(page_text)
+            except ValueError as exc:
+                raise ValueError(f"Mapping page must be a number: {page_text!r}") from exc
+            if page in mappings:
+                raise ValueError(f"Mapping has more than one row for page {page}")
+            values = {
+                key: (raw.get(key) or "").strip()
+                for key in ("property", "unit", "tenant")
+            }
+            missing = [key for key, value in values.items() if not value]
+            if missing:
+                raise ValueError(f"Mapping page {page} is missing: {', '.join(missing)}")
+            mappings[page] = PageMapping(
+                property_name=values["property"],
+                unit_label=values["unit"],
+                tenant_name=values["tenant"],
+            )
+    return mappings
 
 
 def _parse_money(raw: str, field: str, row: str) -> Decimal | None:
@@ -124,7 +164,6 @@ def read_verified_rows(csv_path: Path) -> tuple[list[LedgerRow], int]:
                 LedgerRow(
                     page=page,
                     row_no=row_no,
-                    tenant_name=(raw.get("tenant_label_raw") or "").strip() or f"Page {page}",
                     bs_year=bs_year,
                     bs_month=bs_month,
                     bs_day=bs_day,
@@ -140,6 +179,34 @@ def read_verified_rows(csv_path: Path) -> tuple[list[LedgerRow], int]:
             )
     _validate_rows(rows)
     return rows, skipped
+
+
+def check_csv(csv_path: Path) -> dict[str, list[str]]:
+    unconfirmed: list[str] = []
+    month_rows: dict[tuple[str, int, int], list[str]] = {}
+    with csv_path.open(encoding="utf-8", newline="") as handle:
+        for raw in csv.DictReader(handle):
+            page_text = (raw.get("page") or "").strip()
+            row_text = (raw.get("row_no") or "").strip()
+            date_raw = (raw.get("verified_date_bs") or "").strip()
+            rent_raw = (raw.get("verified_rent") or "").strip()
+            missing = [
+                field
+                for field, value in (("verified_date_bs", date_raw), ("verified_rent", rent_raw))
+                if not value
+            ]
+            if missing:
+                unconfirmed.append(f"Page {page_text} row {row_text}: {', '.join(missing)}")
+            match = DATE_RE.match(date_raw) if date_raw else None
+            if match:
+                year, month, _ = (int(part) for part in match.groups())
+                month_rows.setdefault((page_text, year, month), []).append(row_text)
+    duplicate_months = [
+        f"Page {page} {year}/{month:02d}: rows {', '.join(rows)}"
+        for (page, year, month), rows in month_rows.items()
+        if len(rows) > 1
+    ]
+    return {"unconfirmed": unconfirmed, "duplicate_months": duplicate_months}
 
 
 def _validate_rows(rows: list[LedgerRow]) -> None:
@@ -168,10 +235,21 @@ def _group_by_page(rows: list[LedgerRow]) -> dict[int, list[LedgerRow]]:
     return groups
 
 
-def import_rows(rows: list[LedgerRow], property_name: str, owner_username: str) -> tuple[int, int]:
+def import_rows(
+    rows: list[LedgerRow],
+    owner_username: str,
+    mapping: dict[int, PageMapping],
+) -> tuple[int, int]:
     database = make_url(settings.database_url).database or ""
     if not (database.endswith("_dev") or database.endswith("_test")):
         raise RuntimeError(f"Refusing to import into '{database}': name must end with _dev or _test")
+
+    groups = _group_by_page(rows)
+    missing = sorted(set(groups) - set(mapping))
+    if missing:
+        raise RuntimeError(
+            "Mapping is missing pages: " + ", ".join(str(page) for page in missing)
+        )
 
     created = 0
     already = 0
@@ -182,33 +260,36 @@ def import_rows(rows: list[LedgerRow], property_name: str, owner_username: str) 
         if owner is None:
             raise RuntimeError(f"Active user '{owner_username}' was not found")
 
-        prop = session.scalar(select(Property).where(Property.name == property_name))
-        if prop is None:
-            prop = Property(name=property_name, notes="Imported from the paper rent ledger", created_by=owner.id)
-            session.add(prop)
-            session.flush()
-
-        for page, page_rows in _group_by_page(rows).items():
-            tenant_name = page_rows[0].tenant_name
-            tenant = session.scalar(
-                select(Tenant).where(Tenant.full_name == tenant_name).order_by(Tenant.id)
+        for page, page_rows in groups.items():
+            target = mapping[page]
+            prop = session.scalar(
+                select(Property).where(Property.name == target.property_name)
             )
-            if tenant is None:
-                tenant = Tenant(
-                    full_name=tenant_name,
-                    notes=f"Imported from paper ledger page {page}",
+            if prop is None:
+                raise RuntimeError(
+                    f"Page {page}: property '{target.property_name}' was not found"
                 )
-                session.add(tenant)
-                session.flush()
-
-            unit_label = f"Page {page}"
             unit = session.scalar(
-                select(Unit).where(Unit.property_id == prop.id, Unit.label == unit_label)
+                select(Unit).where(
+                    Unit.property_id == prop.id, Unit.label == target.unit_label
+                )
             )
             if unit is None:
-                unit = Unit(property_id=prop.id, label=unit_label, unit_type="flat")
-                session.add(unit)
-                session.flush()
+                raise RuntimeError(
+                    f"Page {page}: unit '{target.unit_label}' was not found in property '{target.property_name}'"
+                )
+            tenants = session.scalars(
+                select(Tenant).where(Tenant.full_name == target.tenant_name)
+            ).all()
+            if not tenants:
+                raise RuntimeError(
+                    f"Page {page}: tenant '{target.tenant_name}' was not found"
+                )
+            if len(tenants) > 1:
+                raise RuntimeError(
+                    f"Page {page}: more than one tenant is named '{target.tenant_name}'"
+                )
+            tenant = tenants[0]
 
             agreement = session.scalar(
                 select(Agreement)
@@ -326,14 +407,45 @@ def import_rows(rows: list[LedgerRow], property_name: str, owner_username: str) 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("csv_path", nargs="?", default=str(DEFAULT_CSV))
-    parser.add_argument("--apply", action="store_true", help="write the verified rows to the database")
-    parser.add_argument("--property", default="Old rent records", help="property name for imported rows")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--apply", action="store_true", help="write the verified rows to the database")
+    action.add_argument(
+        "--check",
+        action="store_true",
+        help="report unconfirmed rows and duplicate months without writing",
+    )
     parser.add_argument("--owner", default="ram", help="username that receives the imported records")
+    parser.add_argument(
+        "--mapping",
+        help="CSV with page,property,unit,tenant columns for existing records",
+    )
     args = parser.parse_args()
 
     csv_path = Path(args.csv_path)
     if not csv_path.is_file():
         print(f"CSV not found: {csv_path}")
+        return 1
+    if args.check:
+        report = check_csv(csv_path)
+        print(f"Unconfirmed rows: {len(report['unconfirmed'])}")
+        for line in report["unconfirmed"]:
+            print(f"  {line}")
+        print(f"Duplicate-month rows: {len(report['duplicate_months'])}")
+        for line in report["duplicate_months"]:
+            print(f"  {line}")
+        print("Check only. No data was written.")
+        return 0
+    if not args.mapping:
+        print("Cannot import: --mapping is required unless --check is used")
+        return 1
+    mapping_path = Path(args.mapping)
+    if not mapping_path.is_file():
+        print(f"Mapping CSV not found: {mapping_path}")
+        return 1
+    try:
+        mapping = read_mapping(mapping_path)
+    except ValueError as exc:
+        print(f"Cannot read mapping: {exc}")
         return 1
     try:
         rows, skipped = read_verified_rows(csv_path)
@@ -350,7 +462,7 @@ def main() -> int:
         print("Check only. Run again with --apply to write the rows.")
         return 0
     try:
-        created, already = import_rows(rows, args.property, args.owner)
+        created, already = import_rows(rows, args.owner, mapping)
     except (RuntimeError, ValueError) as exc:
         print(f"Import failed: {exc}")
         return 1

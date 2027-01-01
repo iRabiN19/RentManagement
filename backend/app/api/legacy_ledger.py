@@ -31,4 +31,4 @@ def update_legacy_ledger(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    return legacy_service.update_row(db, row_id, body.model_dump(), user)
+    return legacy_service.update_row(db, row_id, body.model_dump(exclude_unset=True), user)

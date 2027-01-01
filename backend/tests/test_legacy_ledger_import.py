@@ -14,8 +14,10 @@ from app.db.models import (
     MeterReading,
     Payment,
     PaymentAllocation,
+    Property,
     RentDue,
     Tenant,
+    Unit,
     User,
 )
 
@@ -92,17 +94,28 @@ def test_import_verified_rows_and_rerun_is_idempotent(tmp_path, test_engine, mon
     factory = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
     monkeypatch.setattr(importer, "SessionLocal", factory)
     with factory() as session:
-        session.add(
-            User(username="importer", display_name="Importer", password_hash="x", is_active=True)
+        prop = Property(name="Old rent records")
+        tenant = Tenant(full_name="Sita")
+        session.add_all(
+            [
+                User(username="importer", display_name="Importer", password_hash="x", is_active=True),
+                prop,
+                tenant,
+            ]
         )
+        session.flush()
+        session.add(Unit(property_id=prop.id, label="Page 1", unit_type="flat"))
         session.commit()
 
-    created, already = importer.import_rows(rows, "Old rent records", "importer")
+    mapping = {1: importer.PageMapping("Old rent records", "Page 1", "Sita")}
+    created, already = importer.import_rows(rows, "importer", mapping)
     assert (created, already) == (2, 0)
-    created, already = importer.import_rows(rows, "Old rent records", "importer")
+    created, already = importer.import_rows(rows, "importer", mapping)
     assert (created, already) == (0, 2)
 
     with factory() as session:
+        assert [p.name for p in session.scalars(select(Property)).all()] == ["Old rent records"]
+        assert [u.label for u in session.scalars(select(Unit)).all()] == ["Page 1"]
         assert len(session.scalars(select(Tenant)).all()) == 1
         assert len(session.scalars(select(Agreement)).all()) == 1
         dues = session.scalars(select(RentDue).order_by(RentDue.bs_month)).all()
@@ -121,6 +134,42 @@ def test_import_verified_rows_and_rerun_is_idempotent(tmp_path, test_engine, mon
         assert [p.receipt_no for p in payments] == ["LEGACY-01-001", "LEGACY-01-002"]
         assert [p.total_amount for p in payments] == [Decimal("6870.00"), Decimal("7040.00")]
         assert len(session.scalars(select(PaymentAllocation)).all()) == 2
+
+
+def test_check_reports_unconfirmed_and_duplicate_months_without_writing(tmp_path, monkeypatch, capsys):
+    csv_path = tmp_path / "ledger.csv"
+    with csv_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(
+            handle, fieldnames=["page", "row_no", "verified_date_bs", "verified_rent"]
+        )
+        writer.writeheader()
+        writer.writerows(
+            [
+                {"page": "1", "row_no": "1", "verified_date_bs": "2082/02/22", "verified_rent": "6000"},
+                {"page": "1", "row_no": "2", "verified_date_bs": "2082/02/23", "verified_rent": "6500"},
+                {"page": "1", "row_no": "3", "verified_date_bs": "", "verified_rent": ""},
+                {"page": "2", "row_no": "1", "verified_date_bs": "2082/03/01", "verified_rent": ""},
+            ]
+        )
+
+    assert importer.check_csv(csv_path) == {
+        "unconfirmed": [
+            "Page 1 row 3: verified_date_bs, verified_rent",
+            "Page 2 row 1: verified_rent",
+        ],
+        "duplicate_months": ["Page 1 2082/02: rows 1, 2"],
+    }
+
+    def fail_import(*args, **kwargs):
+        raise AssertionError("check must not write to the database")
+
+    monkeypatch.setattr(importer, "import_rows", fail_import)
+    monkeypatch.setattr(sys, "argv", ["import_verified_ledger.py", str(csv_path), "--check"])
+    assert importer.main() == 0
+    out = capsys.readouterr().out
+    assert "Unconfirmed rows: 2" in out
+    assert "Duplicate-month rows: 1" in out
+    assert "No data was written" in out
 
 
 def test_import_rejects_unverified_mark(tmp_path):
@@ -219,3 +268,71 @@ def test_staging_import_rerun_updates_without_duplicates_and_keeps_verified(
         assert first.verified_by == "Owner"
         assert first.verified_at == "2027-01-01T10:00:00"
         assert rows[1].verified_date_bs is None
+
+
+def test_mapping_matches_real_property_unit_and_tenant(tmp_path, test_engine, monkeypatch):
+    csv_path = tmp_path / "ledger.csv"
+    _write_csv(csv_path)
+    rows, _ = importer.read_verified_rows(csv_path)
+    factory = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
+    monkeypatch.setattr(importer, "SessionLocal", factory)
+    with factory() as session:
+        user = User(
+            username="importer", display_name="Importer", password_hash="x", is_active=True
+        )
+        prop = Property(name="Real Ghar")
+        session.add_all([user, prop])
+        session.flush()
+        unit = Unit(property_id=prop.id, label="Flat 1", unit_type="flat")
+        tenant = Tenant(full_name="Sita Real")
+        session.add_all([unit, tenant])
+        session.commit()
+        unit_id, tenant_id = unit.id, tenant.id
+
+    mapping = {1: importer.PageMapping("Real Ghar", "Flat 1", "Sita Real")}
+    created, already = importer.import_rows(rows, "importer", mapping)
+    assert (created, already) == (2, 0)
+    with factory() as session:
+        assert [p.name for p in session.scalars(select(Property)).all()] == ["Real Ghar"]
+        assert [u.label for u in session.scalars(select(Unit)).all()] == ["Flat 1"]
+        assert [t.full_name for t in session.scalars(select(Tenant)).all()] == ["Sita Real"]
+        agreement = session.scalars(select(Agreement)).one()
+        assert (agreement.unit_id, agreement.tenant_id) == (unit_id, tenant_id)
+
+
+def test_mapping_reads_columns_and_reports_bad_rows(tmp_path, test_engine, monkeypatch):
+    mapping_path = tmp_path / "pages.csv"
+    mapping_path.write_text(
+        "page,property,unit,tenant\n1,Real Ghar,Flat 1,Sita Real\n", encoding="utf-8"
+    )
+    mapping = importer.read_mapping(mapping_path)
+    assert mapping == {1: importer.PageMapping("Real Ghar", "Flat 1", "Sita Real")}
+
+    mapping_path.write_text("page,property,unit,tenant\n1,Real Ghar,,Sita\n", encoding="utf-8")
+    try:
+        importer.read_mapping(mapping_path)
+    except ValueError as exc:
+        assert "missing: unit" in str(exc)
+    else:
+        raise AssertionError("missing unit was accepted")
+
+    csv_path = tmp_path / "ledger.csv"
+    _write_csv(csv_path)
+    rows, _ = importer.read_verified_rows(csv_path)
+    factory = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
+    monkeypatch.setattr(importer, "SessionLocal", factory)
+    with factory() as session:
+        session.add(
+            User(username="importer", display_name="Importer", password_hash="x", is_active=True)
+        )
+        session.commit()
+    try:
+        importer.import_rows(
+            rows, "importer", {1: importer.PageMapping("Missing", "Flat 1", "Sita")}
+        )
+    except RuntimeError as exc:
+        assert "property 'Missing' was not found" in str(exc)
+    else:
+        raise AssertionError("missing property was accepted")
+    with factory() as session:
+        assert session.scalars(select(Property)).all() == []

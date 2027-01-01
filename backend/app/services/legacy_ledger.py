@@ -75,6 +75,12 @@ def _clean_date(value: str | None) -> str | None:
     return text
 
 
+def _clean_value(field: str, value: str | None) -> str | None:
+    if field == "verified_date_bs":
+        return _clean_date(value)
+    return _clean_money(value, field, positive=(field == "verified_rent"))
+
+
 def row_dict(row: LegacyLedgerRow) -> dict[str, Any]:
     data: dict[str, Any] = {
         "id": row.id,
@@ -109,13 +115,12 @@ def list_rows(
         items = [item for item in items if not item["confirmed"]]
     if page is not None:
         items = [item for item in items if item["source_page"] == page]
-    if q and q.strip():
-        needle = q.strip().lower()
+    needle = (q or "").strip().lower()
+    if needle:
         items = [
             item
             for item in items
             if any(needle in (item[field] or "").lower() for field in TEXT_FIELDS)
-            or needle in (item["verified_date_bs"] or "").lower()
         ]
     return {
         "items": items,
@@ -138,21 +143,13 @@ def update_row(
     row = session.get(LegacyLedgerRow, row_id)
     if row is None:
         raise ApiError(404, "LEGACY_ROW_NOT_FOUND", "Legacy ledger row not found")
-    cleaned = {
-        "verified_date_bs": _clean_date(values.get("verified_date_bs")),
-        "verified_rent": _clean_money(values.get("verified_rent"), "verified_rent", positive=True),
-        "verified_unit_reading": _clean_money(
-            values.get("verified_unit_reading"), "verified_unit_reading"
-        ),
-        "verified_batti": _clean_money(values.get("verified_batti"), "verified_batti"),
-        "verified_fohor": _clean_money(values.get("verified_fohor"), "verified_fohor"),
-    }
+    cleaned = {field: _clean_value(field, value) for field, value in values.items()}
     for field, value in cleaned.items():
         setattr(row, field, value)
     if any(cleaned.values()):
         row.verified_by = user.display_name
         row.verified_at = utcnow().isoformat(timespec="seconds")
-    else:
+    elif not any(getattr(row, field) for field in VERIFIED_FIELDS):
         row.verified_by = None
         row.verified_at = None
     session.commit()

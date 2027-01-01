@@ -18,6 +18,14 @@ FIELDS = (
 )
 
 
+def _api_error(exc: ApiError | ApiUnreachable) -> str:
+    return (
+        error_message(exc.code, exc.params)
+        if isinstance(exc, ApiError)
+        else label("startup.unreachable")
+    )
+
+
 def build_legacy_ledger_view(page: ft.Page, state: AppState) -> ft.Control:
     body = ft.Column([ft.Text(label("common.loading"))], spacing=12)
     summary = ft.Text("", weight=ft.FontWeight.BOLD)
@@ -44,23 +52,13 @@ def build_legacy_ledger_view(page: ft.Page, state: AppState) -> ft.Control:
                 search_field.value or None,
             )
         except (ApiError, ApiUnreachable) as exc:
-            error_text.value = (
-                error_message(exc.code, exc.params)
-                if isinstance(exc, ApiError)
-                else label("startup.unreachable")
-            )
+            error_text.value = _api_error(exc)
             page.update()
             return
         finally:
             client.close()
         error_text.value = ""
-        counts = data["summary"]
-        summary.value = label(
-            "legacy.summary",
-            total=counts["total"],
-            confirmed=counts["confirmed"],
-            unconfirmed=counts["unconfirmed"],
-        )
+        summary.value = label("legacy.summary", **data["summary"])
         if not page_filter.options:
             page_filter.options = [ft.dropdown.Option(key="", text=label("legacy.all_pages"))] + [
                 ft.dropdown.Option(key=str(number), text=str(number)) for number in data["pages"]
@@ -75,22 +73,22 @@ def build_legacy_ledger_view(page: ft.Page, state: AppState) -> ft.Control:
     ) -> None:
         payload = {key: (field.value or "").strip() or None for key, field in fields.items()}
 
+        def reset_button() -> None:
+            button.disabled = False
+            button.content = label("legacy.save")
+
         def do_save() -> None:
             client = ApiClient(state.base_url, state.token)
             try:
                 client.update_legacy_ledger(row_id, payload)
             except (ApiError, ApiUnreachable) as exc:
-                status.value = (
-                    error_message(exc.code, exc.params)
-                    if isinstance(exc, ApiError)
-                    else label("startup.unreachable")
-                )
-                button.disabled = False
-                button.content = label("legacy.save")
+                status.value = _api_error(exc)
+                reset_button()
                 page.update()
                 return
             finally:
                 client.close()
+            reset_button()
             load()
 
         button.disabled = True
@@ -100,10 +98,6 @@ def build_legacy_ledger_view(page: ft.Page, state: AppState) -> ft.Control:
         page.run_thread(do_save)
 
     def render(items: list[dict[str, Any]]) -> None:
-        if not items:
-            body.controls = [ft.Text(label("legacy.empty"))]
-            page.update()
-            return
         controls: list[ft.Control] = []
         for row in items:
             badge = ft.Text(
@@ -161,7 +155,7 @@ def build_legacy_ledger_view(page: ft.Page, state: AppState) -> ft.Control:
             )
             lines.extend([row_status, ft.Row([save_button])])
             controls.append(card(ft.Column(lines, spacing=8)))
-        body.controls = controls
+        body.controls = controls or [ft.Text(label("legacy.empty"))]
         page.update()
 
     header = ft.Row(

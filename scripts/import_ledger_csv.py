@@ -44,6 +44,10 @@ VERIFIED_FIELDS = [
 ]
 
 
+def _clean(value: str | None) -> str | None:
+    return (value or "").strip() or None
+
+
 def import_csv(csv_path: Path) -> int:
     stored = 0
     with csv_path.open(encoding="utf-8", newline="") as handle, SessionLocal() as session:
@@ -60,9 +64,9 @@ def import_csv(csv_path: Path) -> int:
                 existing = LegacyLedgerRow(source_page=page, source_row=row_no)
                 session.add(existing)
             for field in RAW_FIELDS:
-                setattr(existing, field, (row.get(field) or "").strip() or None)
+                setattr(existing, field, _clean(row.get(field)))
             for field in VERIFIED_FIELDS:
-                value = (row.get(field) or "").strip()
+                value = _clean(row.get(field))
                 if value:
                     setattr(existing, field, value)
             stored += 1
