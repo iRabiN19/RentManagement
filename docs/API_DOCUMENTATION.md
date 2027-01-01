@@ -63,6 +63,21 @@ Every error, including 404, 422 and 500, has this shape:
 | `PROPERTY_ARCHIVED`, `UNIT_ARCHIVED`, `TENANT_ARCHIVED` | 409 | The property/unit/tenant is archived and cannot be used or edited. |
 | `ELECTRICITY_READING_REQUIRED`, `ELECTRICITY_NOT_ENABLED`, `INVALID_OPENING_BALANCE`, `END_BEFORE_START`, `END_IN_FUTURE` | 400 | Invalid input combinations (electricity reading, opening balance, end date). |
 | `AGREEMENT_NOT_ACTIVE` | 409 | Editing or terminating a terminated agreement. |
+| `BS_DATE_OUT_OF_RANGE` | 400 | A BS date or month is outside BS 2070–2100. |
+| `READING_EXISTS` | 409 | A reading already exists for that agreement and BS month. |
+| `NEW_READING_LOWER` | 400 | New reading is lower than the previous reading; `params.previous` holds the previous value. |
+| `READING_MONTH_FUTURE` | 400 | Reading month is after the current BS month. |
+| `READING_MONTH_BEFORE_START` | 400 | Reading month is before the agreement start month. |
+| `READING_MONTH_AFTER_END` | 400 | Reading month is after the termination month. |
+| `CORRECTION_BREAKS_CHAIN` | 400 | Correction makes a later reading negative; `params.month` names the month. |
+| `RENT_CHANGE_EXISTS` | 409 | A rent change already exists for that effective BS month. |
+| `RENT_CHANGE_CONFLICT` | 409 | A due at or after that month has a discount or payment; `params.month` names it. |
+| `RENT_CHANGE_BEFORE_START` | 400 | Rent change is before the agreement start month. |
+| `DISCOUNT_EXCEEDS_BALANCE` | 409 | Discount is larger than the due balance; `params.balance` holds the balance. |
+| `DISCOUNT_ALREADY_VOIDED` | 409 | The discount is already void. |
+| `DUE_NOT_FOUND`, `READING_NOT_FOUND`, `DISCOUNT_NOT_FOUND` | 404 | Unknown id. |
+| `ELECTRICITY_START_READING_MISSING` | 400 | The agreement has no starting reading to compare with. |
+| `ELECTRICITY_HAS_READINGS` | 409 | Electricity cannot be turned off or have its starting reading changed after a reading exists. |
 | `USER_DISABLED` | 403 | Password is correct but the user is disabled. |
 | `USER_NOT_FOUND` | 404 | No user with that id. |
 | `WEAK_PASSWORD` | 400 | Password shorter than 8 characters. |
@@ -71,7 +86,7 @@ Every error, including 404, 422 and 500, has this shape:
 | `USERNAME_TAKEN` | 409 | Username already exists. |
 | `UNKNOWN_SETTING` | 400 | `PUT /settings` has a key that is not in the whitelist; `params.key` names it. |
 | `INVALID_SETTING_VALUE` | 400 | A settings value has the wrong type or range; `params` has `key` and `reason`. |
-| `RULE_VIOLATION` code | 409 | A `rentcore` rule failed; the code and params come from the rule. |
+| `RULE_VIOLATION` code | per `ERROR_STATUS` | A `rentcore` rule failed. Known codes map to their status (for example `new_reading_lower` → `NEW_READING_LOWER` 400). Unknown codes become 500 `INTERNAL_ERROR`. |
 | `VALIDATION_ERROR` | 422 | Bad request body; `params.fields` lists the field names. |
 | `RATE_LIMITED` | 429 | 5 failed logins in 60 s, or 5 failed pairing claims in 15 min; `params.retry_after_seconds` says when to retry. |
 | `INTERNAL_ERROR` | 500 | Unexpected server error; details are not sent to the client. |
@@ -136,6 +151,19 @@ Every error, including 404, 422 and 500, has this shape:
 | GET | `/api/v1/agreements/{id}` | Bearer | — | 200 agreement detail |
 | PATCH | `/api/v1/agreements/{id}` | Bearer | `{due_day_bs?, deposit_amount?, water_enabled?, water_amount?, waste_enabled?, waste_amount?, electricity_enabled?, electricity_start_reading?}` | 200 agreement detail |
 | POST | `/api/v1/agreements/{id}/terminate` | Bearer | `{end_date_ad, reason?}` | 200 agreement detail |
+| GET | `/api/v1/calendar/today` | Bearer | — | 200 `{ad, bs: {year, month, day}, month_label_en, month_label_ne}` |
+| GET | `/api/v1/dues?bs_year=&bs_month=&status=&property_id=&q=` | Bearer | — | 200 `{items, total, totals}` |
+| GET | `/api/v1/dues/outstanding?as_of=` | Bearer | — | 200 `{items, total, totals}` |
+| GET | `/api/v1/rent-dues/{id}` | Bearer | — | 200 due detail with discounts, reading and allocations |
+| GET | `/api/v1/agreements/{id}/ledger` | Bearer | — | 200 `{agreement_id, opening_credit_remaining, current_rent, totals, items}` |
+| GET | `/api/v1/agreements/{id}/readings` | Bearer | — | 200 `{items, total}` |
+| POST | `/api/v1/agreements/{id}/rent-changes` | Bearer | `{effective_bs_year, effective_bs_month, new_rent, reason?}` | 201 rent change |
+| POST | `/api/v1/meter-readings` | Bearer | `{agreement_id, bs_year, bs_month, new_reading}` | 201 `{reading, due}` |
+| PATCH | `/api/v1/meter-readings/{id}` | Bearer | `{new_reading, reason}` | 200 `{reading, due, affected_months}` |
+| POST | `/api/v1/rent-dues/{id}/discounts` | Bearer | `{amount, reason}` | 201 due detail |
+| POST | `/api/v1/discounts/{id}/void` | Bearer | `{reason}` | 200 due detail |
+| GET | `/api/v1/legacy-ledger?status=&page=&q=` | Bearer | — | 200 `{items, total, summary, pages}` with raw and verified values |
+| PATCH | `/api/v1/legacy-ledger/{id}` | Bearer | `{verified_date_bs?, verified_rent?, verified_unit_reading?, verified_batti?, verified_fohor?}` | 200 row with `confirmed` |
 
 Public user fields: `id`, `username`, `display_name`, `is_active`, `created_at`.
 Hashes are never returned.
@@ -144,7 +172,7 @@ Notes:
 
 - `username` must match `^[a-z0-9_]{3,30}$`. Login lowercases the username.
 - `GET /api/v1/health` returns `schema_version` from `alembic_version` (currently
-  `0002_devices_pairing`) and `setup_required`, which is `true` while the `users`
+  `0006_drop_legacy_import_batch`) and `setup_required`, which is `true` while the `users`
   table is empty. The desktop app uses it to choose the setup or login screen.
 - `POST /api/v1/setup/owner` works only when the `users` table is empty.
 - `POST /api/v1/auth/logout` revokes only the current session.
@@ -181,6 +209,27 @@ Notes:
   action and is refused while the tenant has an active agreement.
 - Properties, units and tenants archive idempotently (`200` when already archived).
   Archiving a property archives all its units in the same transaction.
+- Phase 10 adds monthly dues, a derived ledger and the BS calendar facade. All BS
+  conversion goes through `packages/rentcore/rentcore/bs_calendar.py`. Supported
+  range is BS 2070–2100; outside that range returns `400 BS_DATE_OUT_OF_RANGE`.
+  Nothing else in the code imports the calendar library.
+- `ensure_dues()` runs inside agreement start and terminate, and lazily on dues,
+  ledger, due-detail, outstanding and reading calls. It creates only missing due
+  rows and is safe to run again. The unique key `(agreement_id, bs_year, bs_month)`
+  is the final guard.
+- A due balance and status are never stored. The server derives them from rent,
+  electricity, water, waste, opening adjustment, non-void discounts and payments.
+  Status values: `paid_with_discount`, `paid`, `overdue`, `partly_paid`, `unpaid`.
+- Month labels in payloads are data from the BS calendar: `"Mangsir 2082"` (English)
+  and `"मंसिर 2082"` (Nepali).
+- Reading entry stores the electricity rate at save time. Later rate changes do not
+  change old readings. A correction recalculates later readings in the chain with
+  each reading's own stored rate, or returns `400 CORRECTION_BREAKS_CHAIN`.
+- Discounts require a reason. They cannot exceed the balance and are never edited;
+  a wrong discount is voided with a reason.
+- Request bodies for Phase 10 routes reject unknown fields (`422 VALIDATION_ERROR`).
+- In tests and demos, `RENTAPP_FAKE_TODAY=YYYY-MM-DD` fixes "today" for overdue and
+  due-generation checks. Do not set it in normal use.
 
 ## Settings
 
@@ -220,7 +269,7 @@ No secrets belong in settings.
    **Close**.
 5. Open `GET /api/v1/auth/me`, click **Execute**. Expect `200` with the user.
 6. Open `GET /api/v1/health`, click **Execute**. Expect `200` and
-   `schema_version: 0002_devices_pairing`.
+   `schema_version: 0006_drop_legacy_import_batch`.
 
 ## Try it with PowerShell
 

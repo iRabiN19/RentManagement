@@ -308,3 +308,13 @@ Rebuild from the clean working tree at commit `641f86f`.
 - Signer check: `CN=RentApp, O=RentApp, C=NP`, certificate SHA-256 `c1e1b9107f68174bdb112cf8a680a71c145e414722819469b5db7a5ff5301d62`.
 - Checked in the APK: `android:allowBackup=false` in the manifest; no `tests/` files in `assets/app.zip`; font assets included.
 - On-phone install and the App info device line are awaiting owner confirmation.
+
+## Phase 9 desktop walk result (2026-12-31)
+
+Walked on the dev stack (backend on https://127.0.0.1:8443, desktop in web mode), user `ram`.
+
+- Terminate agreement: opened agreement 1, used the terminate dialog with end date 2025-12-31; API returned status `terminated`, end date saved. Pass.
+- Archive refusals: property 1 refused with `PROPERTY_HAS_ACTIVE_AGREEMENT`; unit 1 refused with `UNIT_HAS_ACTIVE_AGREEMENT`; tenant 1 refused with `TENANT_HAS_ACTIVE_AGREEMENT`. Pass.
+- Tenant search box: `q=Sita` returned 1 row, `q=Hari` returned 1 row, `q=zzz` returned 0 rows. Pass.
+- Include-archived toggle: properties list returned 1 row with `include_archived=false`. Pass.
+- No failures found in these checks.

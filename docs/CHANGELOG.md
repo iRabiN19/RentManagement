@@ -4,6 +4,8 @@ Newest first. One line per phase and per fix.
 
 ## Unreleased
 
+- Phase 10 — BS calendar facade (`rentcore/bs_calendar.py`), migration `0003_dues_readings_discounts`, idempotent monthly dues, opening balance/credit, rent changes, meter readings with correction chain, discounts and voids, derived ledger/status, new API routes and the desktop Dues page with due detail and agreement ledger.
+
 - QR pairing now uses a `gharbhadha://pair` deep link scanned by the phone's normal camera; desktop Connect phone shows a QR code, the mobile app opens prefilled, and typed-code plus TOFU fingerprint comparison remain the fallback. Deep-link config added to the mobile build.
 
 - Phase 9 — properties, units, tenants and open-ended agreements: `/properties`, `/properties/{id}/units`, `/units`, `/tenants`, `/agreements` routes with services, strict request schemas, derived occupancy, archive rules, locked agreement start, opening balance and charge ticks, terminate, and desktop Properties, Tenants, Start agreement and Agreement detail screens with shared form helpers.

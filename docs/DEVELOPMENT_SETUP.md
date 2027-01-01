@@ -88,7 +88,7 @@ Run all tests from the repository root with `.venv` active:
 python -m pytest -q
 ```
 
-Installed versions: pytest 9.2.0; rentcore 0.1.0 (editable install from `./packages/rentcore`).
+Installed versions: pytest 9.2.0; rentcore 0.1.0 (editable install from `./packages/rentcore`); nepali-datetime 1.0.8.5 (pure Python, used only by `rentcore/bs_calendar.py`).
 
 ## 5b. Database (MySQL) and migrations
 
@@ -118,6 +118,20 @@ python scripts/seed_dev.py        # insert fake demo data (idempotent; rentdb_de
 python scripts/backup_dev.py      # backup to backups/dev/rentdb_dev_YYYYMMDD_HHMMSS.sql
 python scripts/restore_dev.py backups\dev\<file>.sql
 ```
+
+Migration `0003_dues_readings_discounts` adds `meter_readings`, `rent_dues` and
+`discounts`. Take a backup with `python scripts/backup_dev.py` before you run it.
+The BS calendar facade is `packages/rentcore/rentcore/bs_calendar.py`. It supports
+BS 2070–2100 and is the only file that imports `nepali-datetime`.
+
+For repeatable demos and tests, set `RENTAPP_FAKE_TODAY` to an ISO AD date:
+
+```powershell
+$env:RENTAPP_FAKE_TODAY = "2025-12-14"
+```
+
+This fixes "today" for due generation, overdue days and status checks. Clear the
+variable for normal use. Do not set it in production.
 
 Backup and restore only work on database names ending in `_dev` or `_test`; `backups/` is git-ignored. Tests use `DB_NAME + "_test"` (for `rentdb_dev` that is `rentdb_dev_test`) and refuse any database name that does not end in `_test`.
 

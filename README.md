@@ -28,4 +28,6 @@ To check this machine, run `python scripts/check_env.py` from the repository roo
 
 Run the tests: `python -m pytest -q` from the repository root.
 
+Build the Android APK and run its smoke tests: `python scripts/build_mobile.py`.
+
 Current phase: 7 (Android app foundation, in progress; waits for on-phone results); see `docs/PHASE_PROGRESS.md`.
