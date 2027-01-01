@@ -191,3 +191,150 @@ class RentChange(Base):
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
 
     agreement: Mapped["Agreement"] = relationship(back_populates="rent_changes")
+
+
+class RentDue(Base, CreatedUpdated):
+    __tablename__ = "rent_dues"
+    __table_args__ = (
+        CheckConstraint("bs_month BETWEEN 1 AND 12", name="rent_due_bs_month_range"),
+        UniqueConstraint(
+            "agreement_id", "bs_year", "bs_month", name="uq_rent_dues_agreement_month"
+        ),
+        Index("ix_rent_dues_year_month", "bs_year", "bs_month"),
+        Index("ix_rent_dues_due_date", "due_date_ad"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    agreement_id: Mapped[int] = mapped_column(ForeignKey("agreements.id"), nullable=False)
+    bs_year: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    bs_month: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    due_date_ad: Mapped[date] = mapped_column(Date, nullable=False)
+    rent_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    electricity_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)
+    water_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)
+    waste_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)
+    meter_reading_id: Mapped[int | None] = mapped_column(ForeignKey("meter_readings.id"))
+    opening_applied: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)
+
+    agreement: Mapped["Agreement"] = relationship()
+    reading: Mapped["MeterReading | None"] = relationship(foreign_keys=[meter_reading_id])
+    discounts: Mapped[list["Discount"]] = relationship(back_populates="rent_due")
+
+
+class MeterReading(Base, CreatedUpdated):
+    __tablename__ = "meter_readings"
+    __table_args__ = (
+        CheckConstraint("bs_month BETWEEN 1 AND 12", name="meter_reading_bs_month_range"),
+        UniqueConstraint(
+            "agreement_id", "bs_year", "bs_month", name="uq_meter_readings_agreement_month"
+        ),
+        CheckConstraint("previous_reading >= 0", name="meter_reading_previous_non_negative"),
+        CheckConstraint("new_reading >= 0", name="meter_reading_new_non_negative"),
+        CheckConstraint("units_used >= 0", name="meter_reading_units_non_negative"),
+        CheckConstraint("rate_per_unit >= 0", name="meter_reading_rate_non_negative"),
+        CheckConstraint("amount >= 0", name="meter_reading_amount_non_negative"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    agreement_id: Mapped[int] = mapped_column(ForeignKey("agreements.id"), nullable=False)
+    bs_year: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    bs_month: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    previous_reading: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    new_reading: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    units_used: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    rate_per_unit: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    client_uuid: Mapped[str | None] = mapped_column(String(36), unique=True)
+    recorded_offline: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_by_device_id: Mapped[int | None] = mapped_column(ForeignKey("devices.id"))
+    entered_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    corrected_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    corrected_at: Mapped[datetime | None] = mapped_column(DateTime)
+    correction_reason: Mapped[str | None] = mapped_column(String(300))
+
+    agreement: Mapped["Agreement"] = relationship()
+
+
+class Discount(Base):
+    __tablename__ = "discounts"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="discount_amount_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rent_due_id: Mapped[int] = mapped_column(ForeignKey("rent_dues.id"), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    reason: Mapped[str] = mapped_column(String(300), nullable=False)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime)
+    voided_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    void_reason: Mapped[str | None] = mapped_column(String(300))
+
+    rent_due: Mapped["RentDue"] = relationship(back_populates="discounts")
+
+
+class Payment(Base, CreatedUpdated):
+    __tablename__ = "payments"
+    __table_args__ = (
+        Index("ix_payments_agreement_date", "agreement_id", "payment_date_ad"),
+        Index("ix_payments_date", "payment_date_ad"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    client_uuid: Mapped[str | None] = mapped_column(String(36), unique=True)
+    receipt_no: Mapped[str | None] = mapped_column(String(40), unique=True)
+    bs_receipt_year: Mapped[int | None] = mapped_column(SmallInteger)
+    receipt_seq: Mapped[int | None] = mapped_column(Integer)
+    agreement_id: Mapped[int] = mapped_column(ForeignKey("agreements.id"), nullable=False)
+    payment_date_ad: Mapped[date] = mapped_column(Date, nullable=False)
+    total_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    method: Mapped[str] = mapped_column(String(20), nullable=False, default="cash")
+    note: Mapped[str | None] = mapped_column(Text)
+    received_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_by_device_id: Mapped[int | None] = mapped_column(ForeignKey("devices.id"))
+    recorded_offline: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime)
+    voided_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    void_reason: Mapped[str | None] = mapped_column(String(300))
+
+
+class PaymentAllocation(Base):
+    __tablename__ = "payment_allocations"
+    __table_args__ = (
+        UniqueConstraint("payment_id", "rent_due_id", name="uq_payment_allocations_payment_due"),
+        CheckConstraint("amount > 0", name="payment_allocation_amount_positive"),
+        Index("ix_payment_allocations_due", "rent_due_id"),
+        Index("ix_payment_allocations_payment", "payment_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    payment_id: Mapped[int] = mapped_column(ForeignKey("payments.id"), nullable=False)
+    rent_due_id: Mapped[int] = mapped_column(ForeignKey("rent_dues.id"), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+
+
+class LegacyLedgerRow(Base, CreatedUpdated):
+    __tablename__ = "legacy_ledger_rows"
+    __table_args__ = (
+        UniqueConstraint("source_page", "source_row", name="uq_legacy_ledger_page_row"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_page: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    source_row: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    tenant_label_raw: Mapped[str | None] = mapped_column(String(120))
+    date_raw: Mapped[str | None] = mapped_column(String(60))
+    rent_raw: Mapped[str | None] = mapped_column(String(80))
+    unit_reading_raw: Mapped[str | None] = mapped_column(String(80))
+    batti_raw: Mapped[str | None] = mapped_column(String(80))
+    fohor_raw: Mapped[str | None] = mapped_column(String(80))
+    final_column_raw: Mapped[str | None] = mapped_column(String(80))
+    notes: Mapped[str | None] = mapped_column(Text)
+    verified_date_bs: Mapped[str | None] = mapped_column(String(60))
+    verified_rent: Mapped[str | None] = mapped_column(String(80))
+    verified_unit_reading: Mapped[str | None] = mapped_column(String(80))
+    verified_batti: Mapped[str | None] = mapped_column(String(80))
+    verified_fohor: Mapped[str | None] = mapped_column(String(80))
+    verified_by: Mapped[str | None] = mapped_column(String(120))
+    verified_at: Mapped[str | None] = mapped_column(String(40))

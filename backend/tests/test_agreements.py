@@ -28,7 +28,7 @@ def test_start_agreement_full_and_money_strings(client, owner):
     assert data["electricity_start_reading"] == "1200.00"
     assert data["water_amount"] == "500.00"
     assert data["waste_amount"] == "300.00"
-    assert data["opening_credit_remaining"] == "5000.00"
+    assert data["opening_credit_remaining"] == "0.00"
     assert data["created_by_name"] == "Owner"
     assert data["tenant"]["full_name"] == "Sita Sharma"
     assert data["unit"]["label"] == "Flat 2B"

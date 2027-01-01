@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.error_codes import ERROR_STATUS
 from rentcore.errors import RuleViolation
 
 
@@ -59,8 +60,20 @@ async def handle_validation_error(
     )
 
 
+RENTCORE_CODE_MAP = {
+    "new_reading_lower": "NEW_READING_LOWER",
+    "allocation_not_positive": "ALLOCATION_NOT_POSITIVE",
+    "allocation_exceeds_balance": "ALLOCATION_EXCEEDS_BALANCE",
+    "negative_balance": "INTERNAL_ERROR",
+}
+
+
 async def handle_rule_violation(request: Request, exc: RuleViolation) -> JSONResponse:
-    return error_response(409, exc.code, str(exc), exc.params)
+    code = RENTCORE_CODE_MAP.get(exc.code, exc.code.upper())
+    status = ERROR_STATUS.get(code, 500)
+    if status == 500:
+        code = "INTERNAL_ERROR"
+    return error_response(status, code, str(exc), exc.params)
 
 
 async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:

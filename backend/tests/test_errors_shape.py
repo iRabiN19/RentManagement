@@ -71,12 +71,12 @@ def test_rule_violation_shape(client):
 
     @app.get("/rule-boom")
     def boom():
-        raise RuleViolation("BALANCE_TOO_LOW", amount="100")
+        raise RuleViolation("NEW_READING_LOWER", amount="100")
 
     with TestClient(app) as test_client:
         response = test_client.get("/rule-boom")
-    assert response.status_code == 409
-    assert_error_shape(response, "BALANCE_TOO_LOW")
+    assert response.status_code == 400
+    assert_error_shape(response, "NEW_READING_LOWER")
     assert response.json()["error"]["params"] == {"amount": "100"}
 
 

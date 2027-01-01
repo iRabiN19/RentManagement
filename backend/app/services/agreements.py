@@ -1,14 +1,16 @@
 """Agreement services: start (locked), update terms and terminate."""
 
-from datetime import date
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.errors import ApiError
-from app.db.models import Agreement, Property, Tenant, Unit, User
+from app.db.models import Agreement, MeterReading, Property, RentChange, Tenant, Unit, User
 from app.schemas.agreements import AgreementCreate, AgreementTerminate, AgreementUpdate
+from app.services.clock import today_ad
+from app.services.dues import ensure_due, ensure_dues, month_start_bs, rent_in_force
+from rentcore.bs_calendar import bs_today, month_label
 from rentcore.money import to_money
 
 
@@ -19,7 +21,7 @@ def _money(value: Any) -> str:
 def _money_or_none(value: Any) -> str | None:
     if value is None:
         return None
-    return f"{to_money(value):.2f}"
+    return str(to_money(value))
 
 
 def _user_name(db: Session, user_id: int | None) -> str | None:
@@ -33,6 +35,7 @@ def agreement_detail(db: Session, agreement: Agreement) -> dict[str, Any]:
     tenant = db.get(Tenant, agreement.tenant_id)
     unit = db.get(Unit, agreement.unit_id)
     prop = db.get(Property, unit.property_id) if unit else None
+    current_bs = bs_today(today_ad())
     return {
         "id": agreement.id,
         "tenant_id": agreement.tenant_id,
@@ -66,7 +69,25 @@ def agreement_detail(db: Session, agreement: Agreement) -> dict[str, Any]:
             else None
         ),
         "property": {"id": prop.id, "name": prop.name} if prop else None,
-        "rent_changes": [],
+        "current_rent": _money(rent_in_force(db, agreement, current_bs.year, current_bs.month)),
+        "rent_changes": [
+            {
+                "id": change.id,
+                "effective_bs_year": change.effective_bs_year,
+                "effective_bs_month": change.effective_bs_month,
+                "month_label_en": month_label(change.effective_bs_year, change.effective_bs_month, "en"),
+                "month_label_ne": month_label(change.effective_bs_year, change.effective_bs_month, "ne"),
+                "new_rent": _money(change.new_rent),
+                "reason": change.reason,
+                "created_by_name": _user_name(db, change.created_by),
+                "created_at": change.created_at.isoformat() if change.created_at else None,
+            }
+            for change in db.scalars(
+                select(RentChange)
+                .where(RentChange.agreement_id == agreement.id)
+                .order_by(RentChange.effective_bs_year, RentChange.effective_bs_month)
+            ).all()
+        ],
     }
 
 
@@ -163,6 +184,9 @@ def create_agreement(db: Session, user: User, body: AgreementCreate) -> dict[str
         created_by=user.id,
     )
     db.add(agreement)
+    db.flush()
+    start_year, start_month = month_start_bs(agreement)
+    ensure_due(db, agreement, start_year, start_month)
     db.commit()
     db.refresh(agreement)
     return agreement_detail(db, agreement)
@@ -222,6 +246,24 @@ def update_agreement(
         else agreement.electricity_start_reading
     )
     if "electricity_enabled" in data or "electricity_start_reading" in data:
+        has_readings = db.scalar(
+            select(MeterReading.id).where(MeterReading.agreement_id == agreement_id)
+        ) is not None
+        if has_readings and (
+            (agreement.electricity_enabled and not enabled)
+            or (
+                reading is not None
+                and (
+                    agreement.electricity_start_reading is None
+                    or to_money(reading) != to_money(agreement.electricity_start_reading)
+                )
+            )
+        ):
+            raise ApiError(
+                409,
+                "ELECTRICITY_HAS_READINGS",
+                "Electricity readings exist; starting settings cannot change",
+            )
         if enabled:
             _check_charge_rules(True, reading)
         else:
@@ -247,11 +289,12 @@ def terminate_agreement(
         raise ApiError(409, "AGREEMENT_NOT_ACTIVE", "This agreement is not active")
     if body.end_date_ad < agreement.start_date_ad:
         raise ApiError(400, "END_BEFORE_START", "End date cannot be before the start date")
-    if body.end_date_ad > date.today():
+    if body.end_date_ad > today_ad():
         raise ApiError(400, "END_IN_FUTURE", "End date cannot be in the future")
     agreement.status = "terminated"
     agreement.end_date_ad = body.end_date_ad
     agreement.end_reason = (body.reason or "").strip() or None
     db.commit()
+    ensure_dues(db)
     db.refresh(agreement)
     return agreement_detail(db, agreement)

@@ -51,7 +51,7 @@ def test_all_tables_exist(test_engine):
 def test_alembic_current_is_0001(test_engine):
     with test_engine.connect() as connection:
         revision = connection.scalar(text("SELECT version_num FROM alembic_version"))
-    assert revision == "0002_devices_pairing"
+    assert revision == "0006_drop_legacy_import_batch"
 
 
 def test_property_unit_round_trip(test_engine):

@@ -7,6 +7,7 @@ name = "rentcore"
 version = "0.1.0"
 description = "Shared rules, money and date helpers for the Rent Management Application"
 requires-python = ">=3.13"
+dependencies = ["nepali-datetime==1.0.8.5"]
 
 [tool.setuptools.packages.find]
 include = ["rentcore*"]

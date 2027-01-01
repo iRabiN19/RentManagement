@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 from app.api.errors import ApiError
 from app.db.models import Agreement, Property, Unit, User
 from app.schemas.properties import PropertyCreate, PropertyUpdate, UnitCreate, UnitUpdate
-from rentcore.money import to_money
 
 
 def _clean(value: str | None) -> str | None:
@@ -26,17 +25,25 @@ def _user_name(db: Session, user_id: int | None) -> str | None:
 
 
 def _name_taken(db: Session, name: str, exclude_id: int | None = None) -> bool:
-    rows = db.scalars(
-        select(Property).where(Property.is_archived.is_(False))
-    ).all()
-    key = name.lower()
-    return any(p.name.lower() == key and p.id != exclude_id for p in rows)
+    row = db.scalar(
+        select(Property.id).where(
+            Property.is_archived.is_(False),
+            func.lower(Property.name) == name.lower(),
+            Property.id != exclude_id if exclude_id is not None else True,
+        )
+    )
+    return row is not None
 
 
 def _unit_taken(db: Session, property_id: int, label: str, exclude_id: int | None = None) -> bool:
-    rows = db.scalars(select(Unit).where(Unit.property_id == property_id)).all()
-    key = label.lower()
-    return any(u.label.lower() == key and u.id != exclude_id for u in rows)
+    row = db.scalar(
+        select(Unit.id).where(
+            Unit.property_id == property_id,
+            func.lower(Unit.label) == label.lower(),
+            Unit.id != exclude_id if exclude_id is not None else True,
+        )
+    )
+    return row is not None
 
 
 def property_out(db: Session, prop: Property) -> dict[str, Any]:
@@ -281,7 +288,3 @@ def archive_unit(db: Session, unit_id: int) -> dict[str, Any]:
     db.commit()
     db.refresh(unit)
     return _unit_out(db, unit)
-
-
-def money_text(value: Any) -> str:
-    return str(to_money(value))

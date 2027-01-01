@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.api.errors import ApiError
 from app.db.models import Agreement, Property, Tenant, Unit, User
 from app.schemas.tenants import TenantCreate, TenantUpdate
-from app.services.properties import money_text
+from rentcore.money import to_money
 
 
 def _clean(value: str | None) -> str | None:
@@ -38,8 +38,8 @@ def _agreement_summary(db: Session, agreement: Agreement) -> dict[str, Any]:
         "property_name": prop.name if prop else None,
         "start_date_ad": agreement.start_date_ad.isoformat(),
         "due_day_bs": agreement.due_day_bs,
-        "monthly_rent": money_text(agreement.monthly_rent),
-        "deposit_amount": money_text(agreement.deposit_amount),
+        "monthly_rent": str(to_money(agreement.monthly_rent)),
+        "deposit_amount": str(to_money(agreement.deposit_amount)),
         "electricity_enabled": agreement.electricity_enabled,
         "electricity_start_reading": (
             f"{agreement.electricity_start_reading:.2f}"
@@ -47,9 +47,9 @@ def _agreement_summary(db: Session, agreement: Agreement) -> dict[str, Any]:
             else None
         ),
         "water_enabled": agreement.water_enabled,
-        "water_amount": money_text(agreement.water_amount),
+        "water_amount": str(to_money(agreement.water_amount)),
         "waste_enabled": agreement.waste_enabled,
-        "waste_amount": money_text(agreement.waste_amount),
+        "waste_amount": str(to_money(agreement.waste_amount)),
     }
 
 

@@ -11,3 +11,4 @@ uvicorn==0.39.0
 httpx==0.29.0
 # Desktop app (Flet 1.2)
 flet==1.2.2
+nepali-datetime==1.0.8.5
