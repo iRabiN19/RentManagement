@@ -178,14 +178,18 @@ def _non_void_discount_sum(session: Session, due_id: int) -> Decimal:
 
 
 def _non_void_paid_sum(session: Session, due_id: int) -> Decimal:
-    total = session.scalar(
-        select(func.coalesce(func.sum(PaymentAllocation.amount), 0))
+    # Use a locking read so concurrent payment transactions see the latest
+    # committed allocations instead of a stale repeatable-read snapshot.
+    rows = session.scalars(
+        select(PaymentAllocation.amount)
         .join(Payment, Payment.id == PaymentAllocation.payment_id)
         .where(
             PaymentAllocation.rent_due_id == due_id,
             Payment.voided_at.is_(None),
         )
-    )
+        .with_for_update()
+    ).all()
+    total = sum((row for row in rows), Decimal("0"))
     return to_money(total or 0)
 
 
