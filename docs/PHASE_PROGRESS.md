@@ -7,7 +7,9 @@ Sequence change (owner's instruction, 27 Dec 2026): QR pairing and the secure ph
 
 Progress update (29 Dec 2026): Phases 0–7 are Done. Phase 7 closed after the owner checked the GharBhada APK on 2 phones (Xiaomi 14T Android 16 and Xiaomi 15 Ultra Android 17) with no issues; the emulator pre-check is recorded in `docs/PHONE_VERIFICATION.md`.
 
-Progress update (31 Dec 2026): Phase 8 is Done. Implemented: HTTPS launcher on port 8443, migration `0002_devices_pairing`, pairing endpoints, device list and revoke, device-token gate, desktop Devices screen with the Connect phone dialog and QR link, phone pairing screen with QR deep link and first-use certificate fingerprint check, pinned HTTPS client, phone login and session check, and the pairing smoke test in the APK build. Reconnect was removed; re-pairing with a new code covers address changes.
+Progress update (31 Dec 2026): Phase 8 is Done.
+
+Progress update (1 Jan 2027): Phase 11 is in progress (payments, receipt numbering, receipt PDF, desktop payments view, concurrency tests, and receipt cleanup are implemented and tested). Phase 15 is in progress (Dashboard and Reports screens are implemented and tested). Phase 16 is in progress (focused concurrency and UI tests added). Phase 17 is in progress (backup script fixed and tested). Implemented: HTTPS launcher on port 8443, migration `0002_devices_pairing`, pairing endpoints, device list and revoke, device-token gate, desktop Devices screen with the Connect phone dialog and QR link, phone pairing screen with QR deep link and first-use certificate fingerprint check, pinned HTTPS client, phone login and session check, and the pairing smoke test in the APK build. Reconnect was removed; re-pairing with a new code covers address changes.
 
 | Phase | One-line goal | Requirements covered | Spikes / checks | Status |
 |---|---|---|---|---|
@@ -28,7 +30,7 @@ Progress update (31 Dec 2026): Phase 8 is Done. Implemented: HTTPS launcher on p
 | **14. Offline phone use and sync** | Real phone screens working offline: dues, payment recording, reading entry, sync queue, desktop "needs review" list, sync status on both sides. | SYNC-01–08, CHG-03 (phone), CHG-09, GEN-05 and GEN-06 (phone), NOTIF-01 and NOTIF-02 (phone home) | S7 | Not started |
 | **15. Dashboard, reminders, reports** | Dashboard, due-soon and overdue lists, monthly summary, the three report families, PDF and Excel exports. | DASH-01, NOTIF-01–03, REP-01–06, CHG-07 (reports) | — | Not started |
 | **16. Testing, security, cleanup** | User-management screen, requirement-by-requirement audit, full regression run, security, logging and layering checks. | SET-03, QA-01, QA-02, GEN-07 (audit), SEC-01 and SEC-04 (audit), DB-03 and DB-04 (audit) | — | Not started |
-| **17. Packaging, backup, handover** | Package the Windows app and APK, automatic daily backup and restore, firewall rule, all documents finished, handover written. | SET-04, SET-05, SET-01 (backup keys), DB-05 (verified), GEN-01 and GEN-02 (final builds) | S2 | Not started |
+| **17. Packaging, backup, handover** | Package the Windows app and APK, automatic daily backup and restore, firewall rule, all documents finished, handover written. | SET-04, SET-05, SET-01 (backup keys), DB-05 (verified), GEN-01 and GEN-02 (final builds) | S2 | In progress |
 
 ## Things each phase depends on (do not skip)
 
