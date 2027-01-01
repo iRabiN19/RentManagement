@@ -25,11 +25,9 @@ MONTH_NAMES = (
 )
 
 
-def month_options(year: int | None = None):
+def month_options(year: int):
     return [
-        ft.dropdown.Option(
-            key=str(m), text=f"{MONTH_NAMES[m - 1]} {year}" if year else MONTH_NAMES[m - 1]
-        )
+        ft.dropdown.Option(key=str(m), text=f"{MONTH_NAMES[m - 1]} {year}")
         for m in range(1, 13)
     ]
 
@@ -37,7 +35,7 @@ def month_options(year: int | None = None):
 def year_options(start_year: int):
     return [
         ft.dropdown.Option(key=str(y), text=str(y))
-        for y in range(start_year, min(start_year + 5, 2100) + 1)
+        for y in range(start_year, start_year + 6)
     ]
 
 
@@ -286,7 +284,7 @@ def open_rent_change_dialog(
         label=label("dues.rent_change.years"),
         width=260,
         value=str(month) if month else None,
-        options=month_options(),
+        options=month_options(year),
     )
     rent_field = ft.TextField(label=label("dues.rent_change.new_rent"), width=220)
     reason_field = ft.TextField(label=label("dues.rent_change.reason"), width=320)

@@ -188,35 +188,34 @@ def build_agreement_detail_view(
                     [ft.Button(content=label("agreements.terminate"), on_click=lambda e: open_terminate())]
                 )
             )
-        ledger_rows: list[ft.Control] = [
-            ft.Text(
-                f"{label('ledger.current_rent', rent=ledger['current_rent'])} · "
-                f"{label('ledger.credit', amount=ledger['opening_credit_remaining'])} · "
-                f"{label('ledger.outstanding', amount=ledger['totals']['balance'])}",
-                size=14,
-            ),
-            ft.Row(
-                [
-                    ft.Button(
-                        content=label("dues.rent_change.title"),
-                        on_click=lambda e: open_rent_change_dialog(
-                            page, state, agreement_id, today_year, refresh, month=today_month
-                        ),
-                    )
-                ]
-            ),
-            ft.Row(
-                [
-                    ft.Text(label("dues.col.overdue"), width=100, weight=ft.FontWeight.W_600),
-                    ft.Text(label("dues.col.balance"), width=100, weight=ft.FontWeight.W_600),
-                    ft.Text(label("dues.col.status"), width=120, weight=ft.FontWeight.W_600),
-                ]
-            ),
-        ]
+        ledger_summary = ft.Text(
+            f"{label('ledger.current_rent', rent=ledger['current_rent'])} · "
+            f"{label('ledger.credit', amount=ledger['opening_credit_remaining'])} · "
+            f"{label('ledger.outstanding', amount=ledger['totals']['balance'])}",
+            size=14,
+        )
+        ledger_buttons = ft.Row(
+            [
+                ft.Button(
+                    content=label("dues.rent_change.title"),
+                    on_click=lambda e: open_rent_change_dialog(
+                        page, state, agreement_id, today_year, refresh, month=today_month
+                    ),
+                )
+            ]
+        )
+        ledger_header = ft.Row(
+            [
+                ft.Text(label("dues.col.overdue"), width=100, weight=ft.FontWeight.W_600),
+                ft.Text(label("dues.col.balance"), width=100, weight=ft.FontWeight.W_600),
+                ft.Text(label("dues.col.status"), width=120, weight=ft.FontWeight.W_600),
+            ]
+        )
+        ledger_item_controls: list[ft.Control] = []
         if not ledger["items"]:
-            ledger_rows.append(ft.Text(label("ledger.empty")))
+            ledger_item_controls.append(ft.Text(label("ledger.empty")))
         for row in ledger["items"]:
-            ledger_rows.append(
+            ledger_item_controls.append(
                 ft.Row(
                     [
                         ft.Text(f"{row['month_label_en']} — {row['billed']}", width=220),
@@ -235,7 +234,26 @@ def build_agreement_detail_view(
                     ]
                 )
             )
-        controls.append(card(ft.Column([ft.Text(label("ledger.title"), size=18, weight=ft.FontWeight.BOLD), *ledger_rows], spacing=8)))
+        ledger_list = ft.ListView(
+            controls=ledger_item_controls,
+            spacing=8,
+            height=360,
+            build_controls_on_demand=True,
+        )
+        controls.append(
+            card(
+                ft.Column(
+                    [
+                        ft.Text(label("ledger.title"), size=18, weight=ft.FontWeight.BOLD),
+                        ledger_summary,
+                        ledger_buttons,
+                        ledger_header,
+                        ledger_list,
+                    ],
+                    spacing=8,
+                )
+            )
+        )
         history: list[ft.Control] = [ft.Text(label("ledger.rent_changes"), size=18, weight=ft.FontWeight.BOLD)]
         if not agreement.get("rent_changes"):
             history.append(ft.Text(label("ledger.no_changes")))
