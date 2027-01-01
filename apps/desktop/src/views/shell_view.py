@@ -74,42 +74,50 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
     def navigate(view: str, **params) -> None:
         if view == "properties":
             current["title_key"] = "nav.properties"
-            control = build_properties_view(page, state, navigate)
+            builder = lambda: build_properties_view(page, state, navigate)
         elif view == "property_detail":
             current["title_key"] = "properties.detail.title"
-            control = build_property_detail_view(page, state, navigate, params["property_id"])
+            _pid = params["property_id"]
+            builder = lambda pid=_pid: build_property_detail_view(page, state, navigate, pid)
         elif view == "tenants":
             current["title_key"] = "nav.tenants"
-            control = build_tenants_view(page, state, navigate)
+            builder = lambda: build_tenants_view(page, state, navigate)
         elif view == "tenant_detail":
             current["title_key"] = "tenants.detail.title"
-            control = build_tenant_detail_view(page, state, navigate, params["tenant_id"])
+            _tid = params["tenant_id"]
+            builder = lambda tid=_tid: build_tenant_detail_view(page, state, navigate, tid)
         elif view == "start_agreement":
             current["title_key"] = "start.heading"
-            control = build_start_agreement_view(
+            _unit_id = params.get("unit_id")
+            _tenant_id = params.get("tenant_id")
+            _back_property = params.get("back_property")
+            builder = lambda: build_start_agreement_view(
                 page,
                 state,
                 navigate,
-                unit_id=params.get("unit_id"),
-                tenant_id=params.get("tenant_id"),
-                back_property=params.get("back_property"),
+                unit_id=_unit_id,
+                tenant_id=_tenant_id,
+                back_property=_back_property,
             )
         elif view == "agreement_detail":
             current["title_key"] = "agreements.detail.title"
-            control = build_agreement_detail_view(
+            _aid = params["agreement_id"]
+            _tenant_id = params.get("tenant_id")
+            _back_property = params.get("back_property")
+            builder = lambda: build_agreement_detail_view(
                 page,
                 state,
                 navigate,
-                params["agreement_id"],
-                tenant_id=params.get("tenant_id"),
-                back_property=params.get("back_property"),
+                _aid,
+                tenant_id=_tenant_id,
+                back_property=_back_property,
             )
         else:
             current["title_key"] = f"nav.{view}"
-            control = build_placeholder_view(view)
-        current["builder"] = lambda control=control: control
+            builder = lambda view=view: build_placeholder_view(view)
+        current["builder"] = builder
         title.value = label(current["title_key"])
-        content.controls[:] = [control]
+        content.controls[:] = [builder()]
         page.update()
 
     def on_nav_change(e) -> None:
