@@ -6,6 +6,8 @@ from src.api_client import ApiClient, ApiError, ApiUnreachable
 from src.labels import label
 from src.state import AppState
 from src.views.agreement_detail_view import build_agreement_detail_view
+from src.views.dashboard_view import build_dashboard_view
+from src.views.reports_view import build_reports_view
 from src.views.devices_view import build_devices_view
 from src.views.dues_view import build_dues_view
 from src.views.legacy_ledger_view import build_legacy_ledger_view
@@ -80,6 +82,8 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
             return build_settings_view(page, state)
         if key == "devices":
             return build_devices_view(page, state)
+        if key == "dashboard":
+            return build_dashboard_view(page, state, navigate)
         if key == "properties":
             return build_properties_view(page, state, navigate)
         if key == "tenants":
@@ -90,6 +94,8 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
             return build_legacy_ledger_view(page, state)
         if key == "payments":
             return build_payments_view(page, state)
+        if key == "reports":
+            return build_reports_view(page, state, navigate)
         return build_placeholder_view(key)
 
     def on_nav_change(e) -> None:

@@ -472,6 +472,26 @@ EN: dict[str, str] = {
     "payments.received_by": "Received by",
     "payments.method": "Method",
     "payments.cash": "Cash",
+    # dashboard
+    "dashboard.heading": "Dashboard",
+    "dashboard.loading": "Loading...",
+    "dashboard.properties": "Properties",
+    "dashboard.units": "Units",
+    "dashboard.tenants": "Tenants",
+    "dashboard.agreements": "Agreements",
+    "dashboard.total.billed": "Billed",
+    "dashboard.total.paid": "Paid",
+    "dashboard.total.discounts": "Discounts",
+    "dashboard.total.balance": "Balance",
+    "dashboard.overdue_dues": "Overdue dues",
+    "dashboard.no_overdue": "No overdue dues.",
+    "dashboard.recent_payments": "Recent payments",
+    "dashboard.no_payments": "No payments yet.",
+    # reports
+    "reports.heading": "Reports",
+    "reports.monthly_income": "Monthly income",
+    "reports.total_income": "Total income",
+    "reports.empty": "No income yet.",
 }
 
 
