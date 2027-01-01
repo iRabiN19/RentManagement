@@ -336,3 +336,44 @@ def test_mapping_reads_columns_and_reports_bad_rows(tmp_path, test_engine, monke
         raise AssertionError("missing property was accepted")
     with factory() as session:
         assert session.scalars(select(Property)).all() == []
+
+
+def test_cli_requires_mapping(tmp_path, monkeypatch, capsys):
+    csv_path = tmp_path / "ledger.csv"
+    _write_csv(csv_path)
+    monkeypatch.setattr(sys, "argv", ["import_verified_ledger.py", str(csv_path)])
+    assert importer.main() == 1
+    out = capsys.readouterr().out
+    assert "--mapping is required" in out
+
+
+def test_cli_rejects_mapping_row_missing_fields(tmp_path, monkeypatch, capsys):
+    csv_path = tmp_path / "ledger.csv"
+    _write_csv(csv_path)
+    mapping_path = tmp_path / "pages.csv"
+    mapping_path.write_text("page,property,unit,tenant\n1,Real Ghar,,Sita\n", encoding="utf-8")
+    monkeypatch.setattr(
+        sys, "argv", ["import_verified_ledger.py", str(csv_path), "--mapping", str(mapping_path)]
+    )
+    assert importer.main() == 1
+    out = capsys.readouterr().out
+    assert "Cannot read mapping" in out
+    assert "missing: unit" in out
+
+
+def test_cli_rejects_missing_mapping_pages(tmp_path, test_engine, monkeypatch, capsys):
+    csv_path = tmp_path / "ledger.csv"
+    _write_csv(csv_path)
+    mapping_path = tmp_path / "pages.csv"
+    mapping_path.write_text("page,property,unit,tenant\n", encoding="utf-8")
+    factory = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
+    monkeypatch.setattr(importer, "SessionLocal", factory)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["import_verified_ledger.py", str(csv_path), "--mapping", str(mapping_path), "--apply"],
+    )
+    assert importer.main() == 1
+    out = capsys.readouterr().out
+    assert "Import failed" in out
+    assert "Mapping is missing pages: 1" in out
