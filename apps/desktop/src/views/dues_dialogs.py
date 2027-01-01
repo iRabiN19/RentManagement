@@ -112,7 +112,8 @@ def open_reading_dialog(
     button = ft.Button(content=save_label)
 
     def update_preview(e=None) -> None:
-        value = parse_money(new_field.value)
+        raw = (new_field.value or "").strip()
+        value = parse_money(raw) if raw else None
         prev = parse_money(previous)
         rate_value = parse_money(rate)
         if value is not None and prev is not None and rate_value is not None:
@@ -138,7 +139,8 @@ def open_reading_dialog(
             )
 
     def on_click(e) -> None:
-        new_value = parse_money(new_field.value)
+        raw = (new_field.value or "").strip()
+        new_value = parse_money(raw) if raw else None
         if new_value is None:
             status.value = label("start.number_error")
             page.update()
@@ -163,7 +165,10 @@ def open_reading_dialog(
                 tight=True,
                 spacing=10,
             ),
-            actions=[button],
+            actions=[
+                ft.TextButton(content=label("properties.cancel"), on_click=lambda e: page.pop_dialog()),
+                button,
+            ],
         )
     )
 
@@ -176,7 +181,11 @@ def open_discount_dialog(
 ) -> None:
     amount_field = ft.TextField(label=label("dues.discount.amount"), width=220)
     reason_field = ft.TextField(label=label("dues.discount.reason"), width=320)
-    status = ft.Text(label("dues.discount.balance", balance=money_text(due.get("balance"))), color=ft.Colors.ERROR)
+    balance_text = ft.Text(
+        label("dues.discount.balance", balance=money_text(due.get("balance"))),
+        color=ft.Colors.ON_SURFACE_VARIANT,
+    )
+    status = ft.Text("", color=ft.Colors.ERROR)
     save_label = label("dues.discount.save")
     button = ft.Button(content=save_label)
 
@@ -206,8 +215,11 @@ def open_discount_dialog(
     page.show_dialog(
         ft.AlertDialog(
             title=ft.Text(label("dues.discount.title")),
-            content=ft.Column([amount_field, reason_field, status], tight=True, spacing=10),
-            actions=[button],
+            content=ft.Column([amount_field, reason_field, balance_text, status], tight=True, spacing=10),
+            actions=[
+                ft.TextButton(content=label("properties.cancel"), on_click=lambda e: page.pop_dialog()),
+                button,
+            ],
         )
     )
 
@@ -219,6 +231,11 @@ def open_void_discount_dialog(
     on_done: Callable[[], None],
 ) -> None:
     reason_field = ft.TextField(label=label("dues.discount.void_reason"), width=320)
+    summary_parts = [
+        money_text(discount.get("amount")) if discount.get("amount") else "",
+        str(discount.get("reason") or ""),
+    ]
+    summary_text = " — ".join(part for part in summary_parts if part)
     status = ft.Text("", color=ft.Colors.ERROR)
     save_label = label("dues.discount.void_save")
     button = ft.Button(content=save_label)
@@ -241,8 +258,15 @@ def open_void_discount_dialog(
     page.show_dialog(
         ft.AlertDialog(
             title=ft.Text(label("dues.discount.void_title")),
-            content=ft.Column([reason_field, status], tight=True, spacing=10),
-            actions=[button],
+            content=ft.Column(
+                [c for c in (ft.Text(summary_text) if summary_text else None, reason_field, status) if c],
+                tight=True,
+                spacing=10,
+            ),
+            actions=[
+                ft.TextButton(content=label("properties.cancel"), on_click=lambda e: page.pop_dialog()),
+                button,
+            ],
         )
     )
 
@@ -253,12 +277,16 @@ def open_rent_change_dialog(
     agreement_id: int,
     year: int,
     on_done: Callable[[], None],
+    month: int | None = None,
 ) -> None:
     year_dropdown = ft.Dropdown(
-        label=label("dues.rent_change.year"), width=130, value=str(year), options=year_options(year)
+        label=label("dues.rent_change.year"), width=150, value=str(year), options=year_options(year)
     )
     month_dropdown = ft.Dropdown(
-        label=label("dues.rent_change.years"), width=200, options=month_options()
+        label=label("dues.rent_change.years"),
+        width=260,
+        value=str(month) if month else None,
+        options=month_options(),
     )
     rent_field = ft.TextField(label=label("dues.rent_change.new_rent"), width=220)
     reason_field = ft.TextField(label=label("dues.rent_change.reason"), width=320)
@@ -303,6 +331,9 @@ def open_rent_change_dialog(
             content=ft.Column(
                 [year_dropdown, month_dropdown, rent_field, reason_field, status], tight=True, spacing=10
             ),
-            actions=[button],
+            actions=[
+                ft.TextButton(content=label("properties.cancel"), on_click=lambda e: page.pop_dialog()),
+                button,
+            ],
         )
     )

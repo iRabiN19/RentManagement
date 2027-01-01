@@ -281,6 +281,40 @@ def test_enter_reading_dialog_posts_new_reading(monkeypatch):
     assert done == [True]
 
 
+def test_reading_dialog_rejects_blank_and_previews_only_numbers(monkeypatch):
+    monkeypatch.setattr(dues_dialogs, "ApiClient", _DialogClient)
+    _DialogClient.calls = []
+    page = _FakePage()
+    state = AppState(base_url="http://example", token="token")
+    dues_dialogs.open_reading_dialog(
+        page,
+        state,
+        "dues.reading.title_correct",
+        3,
+        2082,
+        1,
+        "1200.00",
+        "15.00",
+        lambda: None,
+        reading_id=9,
+    )
+    dialog = page.dialogs[0]
+    new_field = _field(dialog, label("dues.reading.new"))
+    new_field.value = ""
+    new_field.on_change(None)
+    assert all("−" not in text and "-" not in text for text in _texts(dialog))
+    _field(dialog, label("dues.reading.reason")).value = "misread"
+    _button(dialog, label("dues.reading.save")).on_click(None)
+    assert _DialogClient.calls == []
+    assert label("start.number_error") in _texts(dialog)
+    new_field.value = "1260"
+    new_field.on_change(None)
+    _button(dialog, label("dues.reading.save")).on_click(None)
+    assert _DialogClient.calls == [
+        ("correct_reading", 9, {"new_reading": "1260", "reason": "misread"})
+    ]
+
+
 def test_correct_reading_dialog_requires_reason_and_posts(monkeypatch):
     monkeypatch.setattr(dues_dialogs, "ApiClient", _DialogClient)
     _DialogClient.calls = []
@@ -333,9 +367,10 @@ def test_discount_and_void_dialogs_post(monkeypatch):
 
     page2 = _FakePage()
     dues_dialogs.open_void_discount_dialog(
-        page2, state, {"id": 4}, lambda: done.append(True)
+        page2, state, {"id": 4, "amount": "1000.00", "reason": "water leak"}, lambda: done.append(True)
     )
     dialog2 = page2.dialogs[0]
+    assert any("water leak" in text for text in _texts(dialog2))
     _field(dialog2, label("dues.discount.void_reason")).value = "wrong tenant"
     _button(dialog2, label("dues.discount.void_save")).on_click(None)
     assert _DialogClient.calls[-1] == ("void_discount", 4, {"reason": "wrong tenant"})
@@ -348,12 +383,16 @@ def test_rent_change_dialog_posts(monkeypatch):
     page = _FakePage()
     state = AppState(base_url="http://example", token="token")
     done = []
-    dues_dialogs.open_rent_change_dialog(page, state, 3, 2082, lambda: done.append(True))
+    dues_dialogs.open_rent_change_dialog(
+        page, state, 3, 2082, lambda: done.append(True), month=9
+    )
     dialog = page.dialogs[0]
     year_dropdown = _dropdown(dialog, label("dues.rent_change.year"))
     assert "2083" in [option.key for option in year_dropdown.options]
     year_dropdown.value = "2083"
-    _dropdown(dialog, label("dues.rent_change.years")).value = "2"
+    month_dropdown = _dropdown(dialog, label("dues.rent_change.years"))
+    assert month_dropdown.value == "9"
+    month_dropdown.value = "2"
     _field(dialog, label("dues.rent_change.new_rent")).value = "9500"
     _field(dialog, label("dues.rent_change.reason")).value = "annual"
     _button(dialog, label("dues.rent_change.save")).on_click(None)

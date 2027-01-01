@@ -79,7 +79,15 @@ def _due_detail_dialog(page: ft.Page, state: AppState, due_id: int, refresh) -> 
             ]
         )
         lines.append(row)
-    lines.append(ft.Text(label("dues.detail.allocations")))
+    lines.append(ft.Text(label("dues.detail.allocations"), weight=ft.FontWeight.BOLD))
+    allocations = detail.get("allocations", [])
+    if not allocations:
+        lines.append(ft.Text(label("dues.detail.no_payments")))
+    for allocation in allocations:
+        text = f"{allocation['receipt_no']} — {allocation['payment_date_ad']} — {allocation['amount']}"
+        if allocation.get("is_void"):
+            text += f" ({label('dues.detail.voided')})"
+        lines.append(ft.Text(text))
     page.show_dialog(
         ft.AlertDialog(
             title=ft.Text(label("dues.detail.title")),
@@ -115,8 +123,14 @@ def build_dues_view(page: ft.Page, state: AppState, go) -> ft.Control:
             today_month = calendar["bs"]["month"]
             list_year = getattr(state, "dues_year", None) or today_year
             list_month = getattr(state, "dues_month", None) or today_month
-            if selected_year.value:
-                list_year = int(selected_year.value)
+            year_text = (selected_year.value or "").strip()
+            if year_text:
+                try:
+                    list_year = int(year_text)
+                except ValueError:
+                    status_text.value = label("dues.year_error")
+                    page.update()
+                    return
             if selected_month.value:
                 list_month = int(selected_month.value)
             settings = client.get_settings()
@@ -135,6 +149,8 @@ def build_dues_view(page: ft.Page, state: AppState, go) -> ft.Control:
             client.close()
         state.dues_year = list_year
         state.dues_month = list_month
+        selected_year.value = str(list_year)
+        selected_month.value = str(list_month)
         if not property_filter.options:
             property_filter.options = [ft.dropdown.Option(key="", text=label("dues.all"))] + [
                 ft.dropdown.Option(key=str(p["id"]), text=p["name"]) for p in properties

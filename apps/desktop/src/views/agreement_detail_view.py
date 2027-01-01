@@ -60,6 +60,7 @@ def build_agreement_detail_view(
         try:
             agreement = client.get_agreement(agreement_id)
             ledger = client.get_ledger(agreement_id)
+            calendar = client.get_today_calendar()
         except ApiError as exc:
             body.controls = [ft.Text(error_text(exc.code, exc.params), color=ft.Colors.ERROR)]
             page.update()
@@ -70,7 +71,7 @@ def build_agreement_detail_view(
             return
         finally:
             client.close()
-        render(agreement, ledger)
+        render(agreement, ledger, calendar["bs"]["year"], calendar["bs"]["month"])
         page.update()
 
     def refresh() -> None:
@@ -115,7 +116,7 @@ def build_agreement_detail_view(
 
         page.run_thread(fetch)
 
-    def render(agreement: dict[str, Any], ledger: dict[str, Any]) -> None:
+    def render(agreement: dict[str, Any], ledger: dict[str, Any], today_year: int, today_month: int) -> None:
         tenant = agreement.get("tenant") or {}
         unit = agreement.get("unit") or {}
         prop = agreement.get("property") or {}
@@ -199,7 +200,7 @@ def build_agreement_detail_view(
                     ft.Button(
                         content=label("dues.rent_change.title"),
                         on_click=lambda e: open_rent_change_dialog(
-                            page, state, agreement_id, ledger["items"][-1]["bs_year"] if ledger["items"] else 2082, refresh
+                            page, state, agreement_id, today_year, refresh, month=today_month
                         ),
                     )
                 ]
