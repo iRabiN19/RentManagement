@@ -8,6 +8,7 @@ if str(ROOT) not in sys.path:
 import flet as ft
 
 from src.api_client import ApiError
+from src.components.forms import money_text
 from src.labels import error_message, label
 from src.state import AppState
 from src.views import dues_dialogs, dues_view
@@ -97,6 +98,8 @@ def _texts(control):
 
 
 class _PageClient:
+    list_calls = []
+
     def __init__(self, base_url, token):
         pass
 
@@ -110,6 +113,7 @@ class _PageClient:
         return {"electricity_rate_per_unit": "15"}
 
     def list_dues(self, year, month, status=None, property_id=None, q=None):
+        type(self).list_calls.append((year, month, status, property_id, q))
         return {
             "items": [
                 {
@@ -192,7 +196,22 @@ class _PageClient:
                     "void_reason": None,
                 }
             ],
-            "allocations": [],
+            "allocations": [
+                {
+                    "payment_id": 1,
+                    "receipt_no": "2082-0001",
+                    "payment_date_ad": "2025-04-14",
+                    "amount": "4000.00",
+                    "is_void": False,
+                },
+                {
+                    "payment_id": 2,
+                    "receipt_no": "2082-0002",
+                    "payment_date_ad": "2025-04-15",
+                    "amount": "1000.00",
+                    "is_void": True,
+                },
+            ] if due_id == 11 else [],
         }
         if due_id == 12:
             detail["reading"] = {
@@ -259,6 +278,40 @@ def test_due_detail_dialog_shows_breakdown_and_history(monkeypatch):
     assert any("Baishakh 2082" in text for text in texts)
     assert any("water leak" in text for text in texts)
     assert label("dues.detail.allocations") in texts
+    assert "2082-0001 — 2025-04-14 — 4000.00" in texts
+    assert "2082-0002 — 2025-04-15 — 1000.00 (Voided)" in texts
+
+
+def test_due_detail_dialog_shows_no_payment_message(monkeypatch):
+    monkeypatch.setattr(dues_view, "ApiClient", _PageClient)
+    page = _FakePage()
+    state = AppState(base_url="http://example", token="token")
+    dues_view._due_detail_dialog(page, state, 12, lambda: None)
+    assert label("dues.detail.no_payments") in _texts(page.dialogs[0])
+
+
+def test_dues_page_filters_and_year_error(monkeypatch):
+    monkeypatch.setattr(dues_view, "ApiClient", _PageClient)
+    _PageClient.list_calls = []
+    page = _FakePage()
+    state = AppState(base_url="http://example", token="token")
+    view = dues_view.build_dues_view(page, state, lambda view, **kw: None)
+    assert _PageClient.list_calls == [(2082, 1, None, None, None)]
+    _field(view, label("dues.year")).value = "2082"
+    _dropdown(view, label("dues.month")).value = "2"
+    _dropdown(view, label("dues.status")).value = "overdue"
+    _dropdown(view, label("dues.property")).value = "7"
+    _field(view, label("dues.search")).value = "Sita"
+    _button(view, label("dues.apply")).on_click(None)
+    assert _PageClient.list_calls[-1] == (2082, 2, "overdue", 7, "Sita")
+    calls = len(_PageClient.list_calls)
+    _field(view, label("dues.year")).value = "abc"
+    _button(view, label("dues.apply")).on_click(None)
+    assert label("dues.year_error") in _texts(view)
+    assert len(_PageClient.list_calls) == calls
+    _field(view, label("dues.year")).value = "2082"
+    _button(view, label("dues.apply")).on_click(None)
+    assert label("dues.year_error") not in _texts(view)
 
 
 def test_enter_reading_dialog_posts_new_reading(monkeypatch):
@@ -358,6 +411,11 @@ def test_discount_and_void_dialogs_post(monkeypatch):
     due = {"id": 11, "balance": "9000.00"}
     dues_dialogs.open_discount_dialog(page, state, due, lambda: done.append(True))
     dialog = page.dialogs[0]
+    balance_line = label("dues.discount.balance", balance=money_text("9000.00"))
+    assert balance_line in _texts(dialog)
+    _button(dialog, label("dues.discount.save")).on_click(None)
+    assert label("start.number_error") in _texts(dialog)
+    assert balance_line in _texts(dialog)
     _field(dialog, label("dues.discount.amount")).value = "500"
     _field(dialog, label("dues.discount.reason")).value = "leak"
     _button(dialog, label("dues.discount.save")).on_click(None)

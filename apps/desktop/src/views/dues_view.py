@@ -115,24 +115,26 @@ def build_dues_view(page: ft.Page, state: AppState, go) -> ft.Control:
         page.run_thread(load)
 
     def load() -> None:
+        status_text.value = ""
+        year_text = (selected_year.value or "").strip()
+        picked_year = None
+        if year_text:
+            try:
+                picked_year = int(year_text)
+            except ValueError:
+                status_text.value = label("dues.year_error")
+                page.update()
+                return
         client = ApiClient(state.base_url, state.token)
         try:
             calendar = client.get_today_calendar()
             properties = client.list_properties(include_archived=True)["items"]
-            today_year = calendar["bs"]["year"]
-            today_month = calendar["bs"]["month"]
-            list_year = getattr(state, "dues_year", None) or today_year
-            list_month = getattr(state, "dues_month", None) or today_month
-            year_text = (selected_year.value or "").strip()
-            if year_text:
-                try:
-                    list_year = int(year_text)
-                except ValueError:
-                    status_text.value = label("dues.year_error")
-                    page.update()
-                    return
-            if selected_month.value:
-                list_month = int(selected_month.value)
+            list_year = picked_year or getattr(state, "dues_year", None) or calendar["bs"]["year"]
+            list_month = (
+                int(selected_month.value)
+                if selected_month.value
+                else getattr(state, "dues_month", None) or calendar["bs"]["month"]
+            )
             settings = client.get_settings()
             data = client.list_dues(
                 list_year,
