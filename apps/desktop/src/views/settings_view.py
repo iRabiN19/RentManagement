@@ -7,7 +7,7 @@ import flet as ft
 from src.api_client import ApiClient, ApiError, ApiUnreachable
 from src.components.widgets import card
 from src.config import APP_VERSION
-from src.labels import error_message, label
+from src.labels import error_message, label, set_language
 from src.state import AppState
 
 INT_RULES = {
@@ -90,6 +90,15 @@ def build_settings_view(page: ft.Page, state: AppState) -> ft.Control:
             width=520,
         )
         allow_lan = ft.Switch(label=label("settings.allow_lan"), value=bool(settings["allow_lan"]))
+        language = ft.Dropdown(
+            label=label("settings.language"),
+            options=[
+                ft.dropdown.Option("ne", "नेपाली"),
+                ft.dropdown.Option("en", "English"),
+            ],
+            value=str(settings.get("language", "ne")),
+            width=520,
+        )
         form_status = ft.Text("")
         save_button = ft.Button(content=label("settings.save"))
 
@@ -100,6 +109,8 @@ def build_settings_view(page: ft.Page, state: AppState) -> ft.Control:
                 fields[key].value = str(values[key])
             fields["electricity_rate_per_unit"].value = str(values["electricity_rate_per_unit"])
             allow_lan.value = bool(values["allow_lan"])
+            if "language" in values:
+                language.value = str(values["language"])
             for field in fields.values():
                 field.error = None
 
@@ -139,6 +150,7 @@ def build_settings_view(page: ft.Page, state: AppState) -> ft.Control:
                 fields["electricity_rate_per_unit"].error = label("settings.error.rate")
                 has_errors = True
             values["allow_lan"] = bool(allow_lan.value)
+            values["language"] = str(language.value or "ne")
             current = state.settings or {}
             changes = {key: value for key, value in values.items() if current.get(key) != value}
             return changes, has_errors
@@ -156,6 +168,8 @@ def build_settings_view(page: ft.Page, state: AppState) -> ft.Control:
             else:
                 state.settings = updated
                 apply_values(updated)
+                if "language" in changes:
+                    set_language(str(updated.get("language", "ne")))
                 form_status.value = label("common.saved")
                 form_status.color = ft.Colors.PRIMARY
             finally:
