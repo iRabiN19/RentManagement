@@ -6,6 +6,13 @@ import flet as ft
 
 from src.api_client import ApiClient, ApiError, ApiUnreachable
 from src.components.forms import money_text, parse_money
+from src.components.localized import (
+    loc_button,
+    loc_dropdown,
+    loc_field,
+    loc_text,
+    loc_text_button,
+)
 from src.labels import error_message, label
 from src.state import AppState
 
@@ -57,7 +64,7 @@ def _run_save(
     state: AppState,
     button: ft.Button,
     status: ft.Text,
-    save_label: str,
+    save_key: str,
     action: Callable[[ApiClient], None],
     on_done: Callable[[], None],
 ) -> None:
@@ -71,7 +78,7 @@ def _run_save(
             else label("startup.unreachable")
         )
         button.disabled = False
-        button.content = save_label
+        button.content = label(save_key)
         page.update()
         return
     finally:
@@ -96,18 +103,18 @@ def open_reading_dialog(
     month_dropdown = (
         None
         if correcting
-        else ft.Dropdown(
-            label=label("dues.reading.month"), width=260, value=str(month), options=month_options(year)
+        else loc_dropdown(
+            "dues.reading.month", width=260, value=str(month), options=month_options(year)
         )
     )
-    previous_field = ft.TextField(label=label("dues.reading.previous"), value=str(previous), read_only=True, width=220)
-    new_field = ft.TextField(label=label("dues.reading.new"), width=220)
+    previous_field = loc_field("dues.reading.previous", value=str(previous), read_only=True, width=220)
+    new_field = loc_field("dues.reading.new", width=220)
     status = ft.Text("", color=ft.Colors.ERROR)
     preview = ft.Text("")
-    reason_field = ft.TextField(label=label("dues.reading.reason"), width=320) if correcting else None
-    warning = ft.Text(label("dues.reading.warning"), size=12) if correcting else None
-    save_label = label("dues.reading.save")
-    button = ft.Button(content=save_label)
+    reason_field = loc_field("dues.reading.reason", width=320) if correcting else None
+    warning = loc_text("dues.reading.warning", size=12) if correcting else None
+    save_key = "dues.reading.save"
+    button = loc_button(save_key)
 
     def update_preview(e=None) -> None:
         raw = (new_field.value or "").strip()
@@ -151,20 +158,20 @@ def open_reading_dialog(
         button.disabled = True
         button.content = label("common.please_wait")
         page.update()
-        page.run_thread(_run_save, page, state, button, status, save_label, save, on_done)
+        page.run_thread(_run_save, page, state, button, status, save_key, save, on_done)
 
     new_field.on_change = update_preview
     button.on_click = on_click
     page.show_dialog(
         ft.AlertDialog(
-            title=ft.Text(label(title_key)),
+            title=loc_text(title_key),
             content=ft.Column(
                 [c for c in (month_dropdown, previous_field, new_field, preview, reason_field, warning, status) if c],
                 tight=True,
                 spacing=10,
             ),
             actions=[
-                ft.TextButton(content=label("properties.cancel"), on_click=lambda e: page.pop_dialog()),
+                loc_text_button("properties.cancel", on_click=lambda e: page.pop_dialog()),
                 button,
             ],
         )
@@ -177,15 +184,15 @@ def open_discount_dialog(
     due: dict[str, Any],
     on_done: Callable[[], None],
 ) -> None:
-    amount_field = ft.TextField(label=label("dues.discount.amount"), width=220)
-    reason_field = ft.TextField(label=label("dues.discount.reason"), width=320)
-    balance_text = ft.Text(
-        label("dues.discount.balance", balance=money_text(due.get("balance"))),
+    amount_field = loc_field("dues.discount.amount", width=220)
+    reason_field = loc_field("dues.discount.reason", width=320)
+    balance_text = loc_text(
+        render=lambda: label("dues.discount.balance", balance=money_text(due.get("balance"))),
         color=ft.Colors.ON_SURFACE_VARIANT,
     )
     status = ft.Text("", color=ft.Colors.ERROR)
-    save_label = label("dues.discount.save")
-    button = ft.Button(content=save_label)
+    save_key = "dues.discount.save"
+    button = loc_button(save_key)
 
     def save(client: ApiClient) -> None:
         client.add_discount(
@@ -207,15 +214,15 @@ def open_discount_dialog(
         button.disabled = True
         button.content = label("common.please_wait")
         page.update()
-        page.run_thread(_run_save, page, state, button, status, save_label, save, on_done)
+        page.run_thread(_run_save, page, state, button, status, save_key, save, on_done)
 
     button.on_click = on_click
     page.show_dialog(
         ft.AlertDialog(
-            title=ft.Text(label("dues.discount.title")),
+            title=loc_text("dues.discount.title"),
             content=ft.Column([amount_field, reason_field, balance_text, status], tight=True, spacing=10),
             actions=[
-                ft.TextButton(content=label("properties.cancel"), on_click=lambda e: page.pop_dialog()),
+                loc_text_button("properties.cancel", on_click=lambda e: page.pop_dialog()),
                 button,
             ],
         )
@@ -228,15 +235,15 @@ def open_void_discount_dialog(
     discount: dict[str, Any],
     on_done: Callable[[], None],
 ) -> None:
-    reason_field = ft.TextField(label=label("dues.discount.void_reason"), width=320)
+    reason_field = loc_field("dues.discount.void_reason", width=320)
     summary_parts = [
         money_text(discount.get("amount")) if discount.get("amount") else "",
         str(discount.get("reason") or ""),
     ]
     summary_text = " — ".join(part for part in summary_parts if part)
     status = ft.Text("", color=ft.Colors.ERROR)
-    save_label = label("dues.discount.void_save")
-    button = ft.Button(content=save_label)
+    save_key = "dues.discount.void_save"
+    button = loc_button(save_key)
 
     def save(client: ApiClient) -> None:
         client.void_discount(discount["id"], {"reason": (reason_field.value or "").strip()})
@@ -250,19 +257,26 @@ def open_void_discount_dialog(
         button.disabled = True
         button.content = label("common.please_wait")
         page.update()
-        page.run_thread(_run_save, page, state, button, status, save_label, save, on_done)
+        page.run_thread(_run_save, page, state, button, status, save_key, save, on_done)
 
     button.on_click = on_click
     page.show_dialog(
         ft.AlertDialog(
-            title=ft.Text(label("dues.discount.void_title")),
+            title=loc_text("dues.discount.void_title"),
             content=ft.Column(
-                [c for c in (ft.Text(summary_text) if summary_text else None, reason_field, status) if c],
+                [c for c in (
+                    loc_text(render=lambda: " — ".join(part for part in (
+                        money_text(discount.get("amount")) if discount.get("amount") else "",
+                        str(discount.get("reason") or ""),
+                    ) if part)) if summary_text else None,
+                    reason_field,
+                    status,
+                ) if c],
                 tight=True,
                 spacing=10,
             ),
             actions=[
-                ft.TextButton(content=label("properties.cancel"), on_click=lambda e: page.pop_dialog()),
+                loc_text_button("properties.cancel", on_click=lambda e: page.pop_dialog()),
                 button,
             ],
         )
@@ -277,20 +291,20 @@ def open_rent_change_dialog(
     on_done: Callable[[], None],
     month: int | None = None,
 ) -> None:
-    year_dropdown = ft.Dropdown(
-        label=label("dues.rent_change.year"), width=150, value=str(year), options=year_options(year)
+    year_dropdown = loc_dropdown(
+        "dues.rent_change.year", width=150, value=str(year), options=year_options(year)
     )
-    month_dropdown = ft.Dropdown(
-        label=label("dues.rent_change.years"),
+    month_dropdown = loc_dropdown(
+        "dues.rent_change.years",
         width=260,
         value=str(month) if month else None,
         options=month_options(year),
     )
-    rent_field = ft.TextField(label=label("dues.rent_change.new_rent"), width=220)
-    reason_field = ft.TextField(label=label("dues.rent_change.reason"), width=320)
+    rent_field = loc_field("dues.rent_change.new_rent", width=220)
+    reason_field = loc_field("dues.rent_change.reason", width=320)
     status = ft.Text("", color=ft.Colors.ERROR)
-    save_label = label("dues.rent_change.save")
-    button = ft.Button(content=save_label)
+    save_key = "dues.rent_change.save"
+    button = loc_button(save_key)
 
     def save(client: ApiClient) -> None:
         client.create_rent_change(
@@ -320,17 +334,17 @@ def open_rent_change_dialog(
         button.disabled = True
         button.content = label("common.please_wait")
         page.update()
-        page.run_thread(_run_save, page, state, button, status, save_label, save, on_done)
+        page.run_thread(_run_save, page, state, button, status, save_key, save, on_done)
 
     button.on_click = on_click
     page.show_dialog(
         ft.AlertDialog(
-            title=ft.Text(label("dues.rent_change.title")),
+            title=loc_text("dues.rent_change.title"),
             content=ft.Column(
                 [year_dropdown, month_dropdown, rent_field, reason_field, status], tight=True, spacing=10
             ),
             actions=[
-                ft.TextButton(content=label("properties.cancel"), on_click=lambda e: page.pop_dialog()),
+                loc_text_button("properties.cancel", on_click=lambda e: page.pop_dialog()),
                 button,
             ],
         )

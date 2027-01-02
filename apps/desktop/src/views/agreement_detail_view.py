@@ -7,6 +7,7 @@ import flet as ft
 
 from src.api_client import ApiClient, ApiError, ApiUnreachable
 from src.components.forms import error_text, money_text, parse_date
+from src.components.localized import loc_button, loc_field, loc_text, loc_text_button
 from src.components.widgets import card
 from src.labels import label
 from src.state import AppState
@@ -289,12 +290,12 @@ def build_agreement_detail_view(
         load()
 
     def open_terminate() -> None:
-        end_field = ft.TextField(
-            label=label("agreements.terminate.end_date"), width=260, value=date.today().isoformat()
+        end_field = loc_field(
+            "agreements.terminate.end_date", width=260, value=date.today().isoformat()
         )
-        reason_field = ft.TextField(label=label("agreements.terminate.reason"), width=360)
+        reason_field = loc_field("agreements.terminate.reason", width=360)
         form_status = ft.Text("", color=ft.Colors.ERROR)
-        button = ft.Button(content=label("agreements.terminate.confirm"))
+        button = loc_button("agreements.terminate.confirm")
 
         def on_confirm(e) -> None:
             end_value = parse_date(end_field.value)
@@ -312,10 +313,10 @@ def build_agreement_detail_view(
         button.on_click = on_confirm
         page.show_dialog(
             ft.AlertDialog(
-                title=ft.Text(label("agreements.terminate.title")),
+                title=loc_text("agreements.terminate.title"),
                 content=ft.Column([end_field, reason_field, form_status], tight=True, spacing=10),
                 actions=[
-                    ft.TextButton(content=label("agreements.terminate.cancel"), on_click=lambda e: page.pop_dialog()),
+                    loc_text_button("agreements.terminate.cancel", on_click=lambda e: page.pop_dialog()),
                     button,
                 ],
             )

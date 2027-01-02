@@ -3,6 +3,7 @@
 import flet as ft
 
 from src.api_client import ApiClient, ApiError, ApiUnreachable
+from src.components.localized import refresh_open_dialog_labels
 from src.labels import get_language, label, set_language
 from src.state import AppState
 from src.views.agreement_detail_view import build_agreement_detail_view
@@ -73,6 +74,7 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
         logout_button.content = label("nav.logout")
         if current["builder"] is not None:
             content.controls[:] = [current["builder"]()]
+        refresh_open_dialog_labels(page)
         page.update()
 
     def navigate(view: str, **params) -> None:

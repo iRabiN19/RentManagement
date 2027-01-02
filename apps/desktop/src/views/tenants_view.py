@@ -6,6 +6,7 @@ import flet as ft
 
 from src.api_client import ApiClient, ApiError, ApiUnreachable
 from src.components.forms import confirm_dialog, error_text
+from src.components.localized import loc_button, loc_field, loc_text, loc_text_button
 from src.components.widgets import card
 from src.labels import label
 from src.state import AppState
@@ -161,14 +162,14 @@ def build_tenants_view(page: ft.Page, state: AppState, go) -> ft.Control:
             client.close()
         fields: dict[str, ft.TextField] = {}
         for key, text_key in TENANT_FIELDS:
-            fields[key] = ft.TextField(
-                label=label(text_key),
+            fields[key] = loc_field(
+                text_key,
                 value=str(full.get(key) or ""),
                 width=420,
                 multiline=key in ("address", "notes"),
             )
         form_status = ft.Text("", color=ft.Colors.ERROR)
-        save_button = ft.Button(content=label("properties.save"))
+        save_button = loc_button("properties.save")
 
         def on_save(e) -> None:
             clean = (fields["full_name"].value or "").strip()
@@ -187,10 +188,10 @@ def build_tenants_view(page: ft.Page, state: AppState, go) -> ft.Control:
         save_button.on_click = on_save
         page.show_dialog(
             ft.AlertDialog(
-                title=ft.Text(label("tenants.form.title_edit" if tenant else "tenants.form.title_add")),
+                title=loc_text(render=lambda: label("tenants.form.title_edit" if tenant else "tenants.form.title_add")),
                 content=ft.Column(list(fields.values()) + [form_status], tight=True, spacing=10, scroll=ft.ScrollMode.AUTO),
                 actions=[
-                    ft.TextButton(content=label("properties.cancel"), on_click=lambda e: page.pop_dialog()),
+                    loc_text_button("properties.cancel", on_click=lambda e: page.pop_dialog()),
                     save_button,
                 ],
             )

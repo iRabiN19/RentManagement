@@ -8,6 +8,7 @@ import flet as ft
 
 from rentcore.money import format_money
 
+from src.components.localized import loc_text, loc_text_button
 from src.labels import error_message, get_language, label
 
 
@@ -67,10 +68,10 @@ def confirm_dialog(
         on_yes()
 
     return ft.AlertDialog(
-        title=ft.Text(label(title_key)),
-        content=ft.Text(label(body_key)),
+        title=loc_text(title_key),
+        content=loc_text(body_key),
         actions=[
-            ft.TextButton(content=label(no_key), on_click=lambda e: page.pop_dialog()),
-            ft.TextButton(content=label(yes_key), on_click=yes),
+            loc_text_button(no_key, on_click=lambda e: page.pop_dialog()),
+            loc_text_button(yes_key, on_click=yes),
         ],
     )

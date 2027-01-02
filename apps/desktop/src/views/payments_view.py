@@ -7,6 +7,7 @@ import flet as ft
 
 from src.api_client import ApiClient, ApiError, ApiUnreachable
 from src.components.forms import money_text, parse_money
+from src.components.localized import loc_button, loc_checkbox, loc_dropdown, loc_field, loc_text, loc_text_button
 from src.components.widgets import card
 from src.labels import error_message, label
 from src.services import receipts as receipt_service
@@ -28,8 +29,8 @@ def _receipt_dialog(page: ft.Page, state: AppState, payment_id: int, refresh) ->
     except (ApiError, ApiUnreachable) as exc:
         page.show_dialog(
             ft.AlertDialog(
-                title=ft.Text(label("payments.receipt")),
-                content=ft.Text(_error_text(exc)),
+                title=loc_text("payments.receipt"),
+                content=loc_text(render=lambda: _error_text(exc)),
             )
         )
         return
@@ -38,41 +39,41 @@ def _receipt_dialog(page: ft.Page, state: AppState, payment_id: int, refresh) ->
 
     bs = payment["payment_date_bs"]
     lines: list[ft.Control] = [
-        ft.Text(
-            f"{label('payments.receipt')}: {payment['receipt_no']}",
+        loc_text(
+            render=lambda: f"{label('payments.receipt')}: {payment['receipt_no']}",
             size=18,
             weight=ft.FontWeight.BOLD,
         ),
-        ft.Text(
-            f"{label('payments.date')}: {payment['payment_date_ad']} "
+        loc_text(
+            render=lambda: f"{label('payments.date')}: {payment['payment_date_ad']} "
             f"(BS {bs['year']}-{bs['month']}-{bs['day']})"
         ),
-        ft.Text(f"{label('payments.tenant')}: {payment['tenant_name'] or '-'}"),
-        ft.Text(
-            f"{label('payments.unit')}: {payment['unit_label'] or '-'}"
+        loc_text(render=lambda: f"{label('payments.tenant')}: {payment['tenant_name'] or '-'}"),
+        loc_text(
+            render=lambda: f"{label('payments.unit')}: {payment['unit_label'] or '-'}"
             f" · {payment['property_name'] or '-'}"
         ),
     ]
     for allocation in payment["allocations"]:
         lines.append(
-            ft.Text(
-                f"{allocation['month_label_en']}: {allocation['amount']}",
+            loc_text(
+                render=lambda a=allocation: f"{a['month_label_en']}: {a['amount']}",
                 weight=ft.FontWeight.W_600,
             )
         )
     lines.extend(
         [
-            ft.Text(f"{label('payments.total')}: {payment['total_amount']}", weight=ft.FontWeight.BOLD),
-            ft.Text(f"{label('payments.method')}: {label('payments.cash')}"),
-            ft.Text(f"{label('payments.received_by')}: {payment['received_by_name'] or '-'}"),
+            loc_text(render=lambda: f"{label('payments.total')}: {payment['total_amount']}", weight=ft.FontWeight.BOLD),
+            loc_text(render=lambda: f"{label('payments.method')}: {label('payments.cash')}"),
+            loc_text(render=lambda: f"{label('payments.received_by')}: {payment['received_by_name'] or '-'}"),
         ]
     )
     if payment["note"]:
-        lines.append(ft.Text(f"{label('payments.note')}: {payment['note']}"))
+        lines.append(loc_text(render=lambda: f"{label('payments.note')}: {payment['note']}"))
     if payment["is_void"]:
         lines.append(
-            ft.Text(
-                f"{label('payments.voided')}: {payment['void_reason'] or '-'}",
+            loc_text(
+                render=lambda: f"{label('payments.voided')}: {payment['void_reason'] or '-'}",
                 color=ft.Colors.ERROR,
                 weight=ft.FontWeight.BOLD,
             )
@@ -113,7 +114,7 @@ def _receipt_dialog(page: ft.Page, state: AppState, payment_id: int, refresh) ->
         page.run_thread(work)
 
     actions: list[ft.Control] = [
-        ft.TextButton(content=label("payments.pdf"), on_click=save_pdf)
+        loc_text_button("payments.pdf", on_click=save_pdf)
     ]
     if not payment["is_void"]:
 
@@ -123,17 +124,17 @@ def _receipt_dialog(page: ft.Page, state: AppState, payment_id: int, refresh) ->
             _receipt_dialog(page, state, payment_id, refresh)
 
         actions.append(
-            ft.TextButton(
-                content=label("payments.void"),
+            loc_text_button(
+                "payments.void",
                 on_click=lambda e: open_void_payment_dialog(page, state, payment, after_void),
             )
         )
     actions.append(
-        ft.TextButton(content=label("payments.close"), on_click=lambda e: page.pop_dialog())
+        loc_text_button("payments.close", on_click=lambda e: page.pop_dialog())
     )
     page.show_dialog(
         ft.AlertDialog(
-            title=ft.Text(f"{label('payments.receipt')} {payment['receipt_no']}"),
+            title=loc_text(render=lambda: f"{label('payments.receipt')} {payment['receipt_no']}"),
             content=ft.Column(lines, tight=True, spacing=8),
             actions=actions,
         )
@@ -146,10 +147,9 @@ def open_void_payment_dialog(
     payment: dict[str, Any],
     on_done,
 ) -> None:
-    reason_field = ft.TextField(label=label("payments.void.reason"), width=320)
+    reason_field = loc_field("payments.void.reason", width=320)
     status = ft.Text("", color=ft.Colors.ERROR)
-    save_label = label("payments.void.save")
-    button = ft.Button(content=save_label)
+    button = loc_button("payments.void.save")
 
     def do_save() -> None:
         reason = (reason_field.value or "").strip()
@@ -159,7 +159,7 @@ def open_void_payment_dialog(
         except (ApiError, ApiUnreachable) as exc:
             status.value = _error_text(exc)
             button.disabled = False
-            button.content = save_label
+            button.content = label("payments.void.save")
             page.update()
             return
         finally:
@@ -180,7 +180,7 @@ def open_void_payment_dialog(
     button.on_click = on_click
     page.show_dialog(
         ft.AlertDialog(
-            title=ft.Text(label("payments.void.title")),
+            title=loc_text("payments.void.title"),
             content=ft.Column([reason_field, status], tight=True, spacing=10),
             actions=[button],
         )
@@ -195,8 +195,8 @@ def open_record_payment_dialog(page: ft.Page, state: AppState, refresh) -> None:
     except (ApiError, ApiUnreachable) as exc:
         page.show_dialog(
             ft.AlertDialog(
-                title=ft.Text(label("payments.record.title")),
-                content=ft.Text(_error_text(exc)),
+                title=loc_text("payments.record.title"),
+                content=loc_text(render=lambda: _error_text(exc)),
             )
         )
         return
@@ -215,21 +215,15 @@ def open_record_payment_dialog(page: ft.Page, state: AppState, refresh) -> None:
                 text=f"{first['tenant_name'] or '-'} · {first['unit_label'] or '-'}",
             )
         )
-    agreement_dropdown = ft.Dropdown(
-        label=label("payments.agreement"), width=320, options=options
+    agreement_dropdown = loc_dropdown(
+        "payments.agreement", width=320, options=options
     )
     if options:
         agreement_dropdown.value = options[0].key
     due_rows = ft.Column(spacing=8)
-    total_text = ft.Text("", weight=ft.FontWeight.BOLD)
-    date_field = ft.TextField(label=label("payments.payment_date"), width=180, value=today_ad)
-    note_field = ft.TextField(label=label("payments.note"), width=320)
-    status = ft.Text("", color=ft.Colors.ERROR)
-    save_label = label("payments.save")
-    button = ft.Button(content=save_label)
     fields: list[tuple[dict[str, Any], ft.Checkbox, ft.TextField]] = []
 
-    def recalc() -> None:
+    def total_value() -> str:
         total = sum(
             (
                 parse_money(field.value) or Decimal("0")
@@ -238,7 +232,16 @@ def open_record_payment_dialog(page: ft.Page, state: AppState, refresh) -> None:
             ),
             Decimal("0"),
         )
-        total_text.value = f"{label('payments.total')}: {money_text(total)}"
+        return f"{label('payments.total')}: {money_text(total)}"
+
+    total_text = loc_text(render=total_value, weight=ft.FontWeight.BOLD)
+    date_field = loc_field("payments.payment_date", width=180, value=today_ad)
+    note_field = loc_field("payments.note", width=320)
+    status = ft.Text("", color=ft.Colors.ERROR)
+    button = loc_button("payments.save")
+
+    def recalc() -> None:
+        total_text.value = total_value()
         page.update()
 
     def render_dues(e=None) -> None:
@@ -248,11 +251,11 @@ def open_record_payment_dialog(page: ft.Page, state: AppState, refresh) -> None:
         for due in dues:
             if due["agreement_id"] != agreement_id:
                 continue
-            checkbox = ft.Checkbox(
-                label=f"{due['month_label_en']} · {label('payments.balance')}: {due['balance']}"
+            checkbox = loc_checkbox(
+                render=lambda d=due: f"{d['month_label_en']} · {label('payments.balance')}: {d['balance']}"
             )
-            amount_field = ft.TextField(
-                label=label("payments.amount"),
+            amount_field = loc_field(
+                "payments.amount",
                 value=due["balance"],
                 width=140,
                 disabled=True,
@@ -280,7 +283,7 @@ def open_record_payment_dialog(page: ft.Page, state: AppState, refresh) -> None:
         except (ApiError, ApiUnreachable) as exc:
             status.value = _error_text(exc)
             button.disabled = False
-            button.content = save_label
+            button.content = label("payments.save")
             page.update()
             return
         finally:
@@ -323,7 +326,7 @@ def open_record_payment_dialog(page: ft.Page, state: AppState, refresh) -> None:
     button.on_click = on_click
     page.show_dialog(
         ft.AlertDialog(
-            title=ft.Text(label("payments.record.title")),
+            title=loc_text("payments.record.title"),
             content=ft.Column(
                 [agreement_dropdown, due_rows, total_text, date_field, note_field, status],
                 tight=True,
