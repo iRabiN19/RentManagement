@@ -675,10 +675,18 @@ def _run_device_check(apk: Path) -> int:
     try:
         package, activity = _package_and_activity()
         print(f"  installing {apk}")
-        result = _adb("install", "-r", str(apk))
-        if result.returncode != 0:
+        result = None
+        for attempt in range(3):
+            if attempt:
+                time.sleep(10)
+                _adb("reconnect")
+            result = _adb("install", "-r", str(apk))
+            if result.returncode == 0:
+                break
+            print(f"  install attempt {attempt + 1} failed: {result.stderr or result.stdout}")
+        if result is None or result.returncode != 0:
             print("  FAIL  install failed")
-            print(result.stderr or result.stdout)
+            print(result.stderr or result.stdout if result else "")
             return 1
         print("  OK  install")
 
