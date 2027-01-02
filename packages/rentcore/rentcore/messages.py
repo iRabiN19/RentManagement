@@ -15,15 +15,15 @@ MESSAGES = {
     },
     'AGREEMENT_NOT_FOUND': {
         "en": 'Agreement not found',
-        "ne": 'सम्झौता फेला परेन',
+        "ne": 'सम्झौता भेटिएन',
     },
     'ALLOCATION_DUE_NOT_IN_AGREEMENT': {
         "en": 'A selected due does not belong to this agreement',
-        "ne": 'चयन गरिएको कारण यस सम्झौतासँग सम्बन्धित छैन',
+        "ne": 'छानिएको बक्यौता यो सम्झौतासँग सम्बन्धित छैन',
     },
     'ALLOCATION_EXCEEDS_BALANCE': {
         "en": 'Payment is more than the balance for {month} ({balance})',
-        "ne": 'भुक्तानी {month} ({balance}) को लागि ब्यालेन्स भन्दा बढी छ',
+        "ne": '{month} को भुक्तानी बाँकी रकम ({balance}) भन्दा बढी छ',
     },
     'ALLOCATION_NOT_POSITIVE': {
         "en": 'Payment amount must be positive',
@@ -31,27 +31,27 @@ MESSAGES = {
     },
     'BAD_RESPONSE': {
         "en": 'The server sent an unexpected response',
-        "ne": 'सर्भरले अप्रत्याशित प्रतिक्रिया पठायो',
+        "ne": 'सर्भरबाट अप्रत्याशित जवाफ आयो',
     },
     'BS_DATE_OUT_OF_RANGE': {
         "en": 'BS date is outside the supported range',
-        "ne": 'BS मिति समर्थित दायरा भन्दा बाहिर छ',
+        "ne": 'वि.सं. मिति समर्थित दायराभन्दा बाहिर छ',
     },
     'CANNOT_DISABLE_SELF': {
         "en": 'You cannot disable your own account',
-        "ne": 'तपाईं आफ्नो खाता असक्षम गर्न सक्नुहुन्न',
+        "ne": 'तपाईं आफ्नो खाता निष्क्रिय गर्न सक्नुहुन्न',
     },
     'CORRECTION_BREAKS_CHAIN': {
         "en": 'This correction breaks the reading chain in {month}',
-        "ne": 'यो सुधारले {month} मा पढ्ने चेन तोड्छ।',
+        "ne": 'यो सुधारले {month} को पढाइ क्रम तोड्छ।',
     },
     'DEVICE_NOT_FOUND': {
         "en": 'Device not found',
-        "ne": 'यन्त्र फेला परेन',
+        "ne": 'यन्त्र भेटिएन',
     },
     'DEVICE_REVOKED': {
         "en": 'This device is no longer paired',
-        "ne": 'यो यन्त्र अब जोडिएको छैन',
+        "ne": 'यो यन्त्र रद्द गरिएको छ',
     },
     'DEVICE_TOKEN_REQUIRED': {
         "en": 'This device is not paired with the server',
@@ -59,11 +59,11 @@ MESSAGES = {
     },
     'DISCOUNT_ALREADY_VOIDED': {
         "en": 'Discount is already void',
-        "ne": 'छुट पहिले नै शून्य छ',
+        "ne": 'छुट पहिले नै रद्द गरिएको छ',
     },
     'DISCOUNT_EXCEEDS_BALANCE': {
         "en": 'Discount cannot exceed the remaining balance ({balance})',
-        "ne": 'छुट बाँकी शेष रकम ({balance}) भन्दा बढी हुन सक्दैन',
+        "ne": 'छुट बाँकी रकम ({balance}) भन्दा बढी हुन सक्दैन',
     },
     'DISCOUNT_NOT_FOUND': {
         "en": 'Discount not found',
@@ -75,15 +75,15 @@ MESSAGES = {
     },
     'DUPLICATE_ALLOCATION': {
         "en": 'A month is listed more than once',
-        "ne": 'एक महिना एक पटक भन्दा बढी सूचीबद्ध छ',
+        "ne": 'एउटै महिना एक पटकभन्दा बढी छानिएको छ',
     },
     'ELECTRICITY_HAS_READINGS': {
         "en": 'Electricity readings exist; starting settings cannot change',
-        "ne": 'बिजुली पढाइहरू अवस्थित छन्; सुरु सेटिङहरू परिवर्तन गर्न सकिँदैन',
+        "ne": 'बिजुली पढाइहरू छन्; सुरु सेटिङ परिवर्तन गर्न सकिँदैन',
     },
     'ELECTRICITY_NOT_ENABLED': {
         "en": 'Electricity is not enabled for this agreement',
-        "ne": 'यो सम्झौताको लागि विद्युत सक्षम छैन',
+        "ne": 'यो सम्झौतामा बिजुली समावेश छैन',
     },
     'ELECTRICITY_READING_REQUIRED': {
         "en": 'Enter the starting meter reading',
@@ -91,15 +91,15 @@ MESSAGES = {
     },
     'ELECTRICITY_START_READING_MISSING': {
         "en": 'Starting electricity reading is missing',
-        "ne": 'सुरु गर्ने बिजुली रिडिङ छुटेको छ',
+        "ne": 'सुरु बिजुली मिटर रिडिङ छुटेको छ',
     },
     'END_BEFORE_START': {
         "en": 'End date cannot be before the start date',
-        "ne": 'अन्त्य मिति सुरु मिति भन्दा अघि हुन सक्दैन',
+        "ne": 'अन्त्य मिति सुरु मितिभन्दा अघि हुन सक्दैन',
     },
     'END_IN_FUTURE': {
         "en": 'End date cannot be in the future',
-        "ne": 'अन्तिम मिति भविष्यमा हुन सक्दैन',
+        "ne": 'अन्त्य मिति भविष्यमा हुन सक्दैन',
     },
     'HTTP_ERROR': {
         "en": 'The server refused the request',
@@ -115,7 +115,7 @@ MESSAGES = {
     },
     'INVALID_OPENING_BALANCE': {
         "en": 'Enter an opening direction and an amount greater than 0',
-        "ne": 'खोल्ने दिशा र ० भन्दा ठूलो रकम प्रविष्ट गर्नुहोस्',
+        "ne": 'सुरुको बाँकीको दिशा र ० भन्दा ठूलो रकम प्रविष्ट गर्नुहोस्',
     },
     'INVALID_SETTING_VALUE': {
         "en": 'Invalid value for {key}: {reason}',
@@ -131,11 +131,11 @@ MESSAGES = {
     },
     'LEGACY_ROW_NOT_FOUND': {
         "en": 'Legacy ledger row not found',
-        "ne": 'लिगेसी लेजर पङ्क्ति फेला परेन',
+        "ne": 'पुरानो खाताको पङ्क्ति भेटिएन',
     },
     'NEW_READING_LOWER': {
         "en": 'New reading cannot be lower than the previous reading ({previous})',
-        "ne": 'नयाँ पठन अघिल्लो पठन ({previous}) भन्दा कम हुन सक्दैन',
+        "ne": 'नयाँ पढाइ अघिल्लो पढाइ ({previous}) भन्दा कम हुन सक्दैन',
     },
     'NOT_AUTHENTICATED': {
         "en": 'You are not logged in. Log in again.',
@@ -143,11 +143,11 @@ MESSAGES = {
     },
     'NO_LAN_ADDRESS': {
         "en": 'This PC is not on a Wi-Fi or LAN network. Connect it to the same Wi-Fi as the phone, then try again.',
-        "ne": 'यो PC Wi-Fi वा LAN नेटवर्कमा छैन। यसलाई फोन जस्तै Wi-Fi मा जडान गर्नुहोस्, त्यसपछि फेरि प्रयास गर्नुहोस्।',
+        "ne": 'यो PC Wi-Fi वा LAN नेटवर्कमा छैन। यसलाई पनि फोन जस्तै Wi-Fi मा जोड्नुहोस्, त्यसपछि फेरि प्रयास गर्नुहोस्।',
     },
     'PAIRING_LOCAL_ONLY': {
         "en": 'Pairing is allowed from this PC only',
-        "ne": 'यो PC बाट मात्र जोड्ने अनुमति छ',
+        "ne": 'जोड्न यो PC बाट मात्र मिल्छ',
     },
     'PAIR_CODE_EXPIRED': {
         "en": 'Pairing code expired',
@@ -163,7 +163,7 @@ MESSAGES = {
     },
     'PAYMENT_ALREADY_VOIDED': {
         "en": 'This payment is already void',
-        "ne": 'यो भुक्तानी पहिले नै शून्य छ',
+        "ne": 'यो भुक्तानी पहिले नै रद्द गरिएको छ',
     },
     'PAYMENT_DATE_IN_FUTURE': {
         "en": 'Payment date cannot be in the future',
@@ -171,19 +171,19 @@ MESSAGES = {
     },
     'PAYMENT_NOT_FOUND': {
         "en": 'Payment not found',
-        "ne": 'भुक्तानी फेला परेन',
+        "ne": 'भुक्तानी भेटिएन',
     },
     'PROPERTY_ARCHIVED': {
         "en": 'This property is archived',
-        "ne": 'यो सम्पत्ति अभिलेखमा राखिएको छ',
+        "ne": 'यो सम्पत्ति अभिलेख गरिएको छ',
     },
     'PROPERTY_HAS_ACTIVE_AGREEMENT': {
         "en": 'A unit in this property has an active agreement',
-        "ne": 'यस सम्पत्तीमा एक इकाईको सक्रिय सम्झौता छ',
+        "ne": 'यस सम्पत्तिको एकाइमा सक्रिय सम्झौता छ',
     },
     'PROPERTY_NAME_TAKEN': {
         "en": 'A property with this name already exists',
-        "ne": 'यस नामको सम्पत्ति पहिले नै अवस्थित छ',
+        "ne": 'यस नामको सम्पत्ति पहिले नै छ',
     },
     'PROPERTY_NOT_FOUND': {
         "en": 'Property not found',
@@ -195,15 +195,15 @@ MESSAGES = {
     },
     'READING_EXISTS': {
         "en": 'A reading already exists for this month',
-        "ne": 'यस महिनाको लागि पढाइ पहिले नै अवस्थित छ',
+        "ne": 'यस महिनाको पढाइ पहिले नै छ',
     },
     'READING_MONTH_AFTER_END': {
         "en": 'Reading month is after the agreement end',
-        "ne": 'पठन महिना सम्झौता समाप्त भएको छ',
+        "ne": 'पढाइ महिना सम्झौता समाप्त भएपछिको हो',
     },
     'READING_MONTH_BEFORE_START': {
         "en": 'Reading month is before the agreement start',
-        "ne": 'सम्झौता सुरु हुनु अघि पढ्ने महिना हो',
+        "ne": 'पढाइ महिना सम्झौता सुरु हुनु अघिको हो',
     },
     'READING_MONTH_FUTURE': {
         "en": 'Readings cannot be entered for a future month',
@@ -215,15 +215,15 @@ MESSAGES = {
     },
     'RENT_CHANGE_BEFORE_START': {
         "en": 'Rent change cannot be before the start month',
-        "ne": 'भाडा परिवर्तन सुरु महिना अघि हुन सक्दैन',
+        "ne": 'भाडा परिवर्तन सुरु महिनाभन्दा अघि हुन सक्दैन',
     },
     'RENT_CHANGE_CONFLICT': {
         "en": 'This month already has money on it ({month})',
-        "ne": 'यो महिनामा पहिले नै पैसा छ ({month})',
+        "ne": 'यो महिनामा पहिले नै भाडा परिवर्तन छ ({month})',
     },
     'RENT_CHANGE_EXISTS': {
         "en": 'A rent change already exists for this month',
-        "ne": 'यस महिनाको लागि भाडा परिवर्तन पहिले नै अवस्थित छ',
+        "ne": 'यस महिनाको भाडा परिवर्तन पहिले नै छ',
     },
     'SESSION_EXPIRED': {
         "en": 'Your session expired. Log in again.',
@@ -235,11 +235,11 @@ MESSAGES = {
     },
     'SETUP_LOCAL_ONLY': {
         "en": 'Owner setup is allowed from this PC only',
-        "ne": 'मालिक सेटअप यो पीसी बाट मात्र अनुमति छ',
+        "ne": 'मालिक सेटअप यो PC बाट मात्र गर्न मिल्छ',
     },
     'TENANT_ARCHIVED': {
         "en": 'This tenant is archived',
-        "ne": 'यो भाडामा लिइएको छ',
+        "ne": 'यो भाँडादार अभिलेख गरिएको छ',
     },
     'TENANT_HAS_ACTIVE_AGREEMENT': {
         "en": 'This tenant already has an active agreement',
@@ -247,7 +247,7 @@ MESSAGES = {
     },
     'TENANT_NOT_FOUND': {
         "en": 'Tenant not found',
-        "ne": 'भाँडादार फेला परेन',
+        "ne": 'भाँडादार भेटिएन',
     },
     'UNIT_ARCHIVED': {
         "en": 'This unit is archived',
@@ -255,23 +255,23 @@ MESSAGES = {
     },
     'UNIT_HAS_ACTIVE_AGREEMENT': {
         "en": 'This unit has an active agreement',
-        "ne": 'यस इकाईसँग सक्रिय सम्झौता छ',
+        "ne": 'यो एकाइमा सक्रिय सम्झौता छ',
     },
     'UNIT_LABEL_TAKEN': {
         "en": 'This unit label already exists in the property',
-        "ne": 'यो एकाई लेबल पहिले नै सम्पत्तीमा अवस्थित छ',
+        "ne": 'यस सम्पत्तिमा यो एकाइ लेबल पहिले नै छ',
     },
     'UNIT_NOT_FOUND': {
         "en": 'Unit not found',
-        "ne": 'एकाइ फेला परेन',
+        "ne": 'एकाइ भेटिएन',
     },
     'UNIT_OCCUPIED': {
         "en": 'This unit already has an active tenant',
-        "ne": 'यस इकाईमा पहिले नै सक्रिय भाडामा लिने व्यक्ति छ',
+        "ne": 'यो एकाइ पहिले नै भाँडादारसँग भरिएको छ',
     },
     'UNKNOWN': {
         "en": 'Something went wrong ({code})',
-        "ne": 'केहि गलत भयो ({code})',
+        "ne": 'केही गलत भयो ({code})',
     },
     'UNKNOWN_SETTING': {
         "en": 'Unknown setting: {key}',
@@ -279,15 +279,15 @@ MESSAGES = {
     },
     'USERNAME_TAKEN': {
         "en": 'This username is already taken',
-        "ne": 'यो प्रयोगकर्ता नाम पहिले नै लिइएको छ',
+        "ne": 'यो प्रयोगकर्ता नाम पहिले नै प्रयोगमा छ',
     },
     'USER_DISABLED': {
         "en": 'This user is disabled',
-        "ne": 'यो प्रयोगकर्ता असक्षम छ',
+        "ne": 'यो प्रयोगकर्ता निष्क्रिय छ',
     },
     'USER_NOT_FOUND': {
         "en": 'User not found',
-        "ne": 'प्रयोगकर्ता फेला परेन',
+        "ne": 'प्रयोगकर्ता भेटिएन',
     },
     'VALIDATION_ERROR': {
         "en": 'Check the form fields and try again',
@@ -302,7 +302,6 @@ MESSAGES = {
         "ne": 'पुरानो पासवर्ड गलत छ',
     },
 }
-
 DEFAULT_LANGUAGE = "ne"
 
 def normalize_language(lang):
