@@ -126,6 +126,11 @@ jobs:
             -no-window -no-audio -no-boot-anim -no-snapshot
             -gpu swiftshader_indirect
           script: |
+            echo "PWD=$(pwd)"
+            echo "GITHUB_WORKSPACE=$GITHUB_WORKSPACE"
+            ls -la
+            find /home/runner/work -type f -name '*.apk' -print 2>/dev/null
+            ls -la /tmp/rent-mobile.apk 2>/dev/null || true
             APK=/tmp/rent-mobile.apk
             test -f "$APK"
             echo "Using APK: $APK"
