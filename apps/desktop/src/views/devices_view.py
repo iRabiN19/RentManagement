@@ -10,6 +10,7 @@ from typing import Any
 import flet as ft
 
 from src.api_client import ApiClient, ApiError, ApiUnreachable
+from src.components.localized import loc_text, loc_text_button
 from src.components.widgets import card
 from src.labels import error_message, label
 from src.state import AppState
@@ -69,24 +70,24 @@ def build_connect_dialog(
     qr_base64: str | None = None,
 ) -> ft.AlertDialog:
     """Dialog with the typed code, the PC address, the certificate fingerprint and a countdown."""
-    countdown_text = ft.Text(countdown_label(expires_at))
+    countdown_text = loc_text(render=lambda: countdown_label(expires_at))
     dialog = ft.AlertDialog(
-        title=ft.Text(label("devices.connect.title")),
+        title=loc_text("devices.connect.title"),
         content=ft.Column(
             [
-                ft.Text(label("devices.connect.instruction")),
+                loc_text("devices.connect.instruction"),
                 ft.Text(code, size=32, weight=ft.FontWeight.BOLD, selectable=True),
-                ft.Text(label("devices.connect.address", address=address)),
-                ft.Text(label("devices.connect.fingerprint", fingerprint=fingerprint), selectable=True),
+                loc_text(render=lambda: label("devices.connect.address", address=address)),
+                loc_text(render=lambda: label("devices.connect.fingerprint", fingerprint=fingerprint), selectable=True),
                 countdown_text,
-                ft.Text(label("devices.connect.qr_instruction")) if qr_base64 else ft.Container(height=0),
+                loc_text("devices.connect.qr_instruction") if qr_base64 else ft.Container(height=0),
                 ft.Image(src_base64=qr_base64, width=180, height=180) if qr_base64 else ft.Container(height=0),
             ],
             tight=True,
             spacing=12,
         ),
         actions=[
-            ft.TextButton(content=label("devices.connect.close"), on_click=lambda e: page.pop_dialog())
+            loc_text_button("devices.connect.close", on_click=lambda e: page.pop_dialog())
         ],
     )
 
@@ -230,12 +231,12 @@ def build_devices_view(page: ft.Page, state: AppState) -> ft.Control:
 
     def confirm_revoke(device: dict[str, Any]) -> None:
         dialog = ft.AlertDialog(
-            title=ft.Text(label("devices.revoke.confirm_title")),
-            content=ft.Text(label("devices.revoke.confirm_body")),
+            title=loc_text("devices.revoke.confirm_title"),
+            content=loc_text("devices.revoke.confirm_body"),
             actions=[
-                ft.TextButton(content=label("devices.revoke.confirm_no"), on_click=lambda e: page.pop_dialog()),
-                ft.TextButton(
-                    content=label("devices.revoke.confirm_yes"),
+                loc_text_button("devices.revoke.confirm_no", on_click=lambda e: page.pop_dialog()),
+                loc_text_button(
+                    "devices.revoke.confirm_yes",
                     on_click=lambda e: (page.pop_dialog(), page.run_thread(lambda: do_revoke(device))),
                 ),
             ],

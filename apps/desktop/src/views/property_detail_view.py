@@ -6,6 +6,7 @@ import flet as ft
 
 from src.api_client import ApiClient, ApiError, ApiUnreachable
 from src.components.forms import confirm_dialog, error_text
+from src.components.localized import loc_button, loc_dropdown, loc_field, loc_text, loc_text_button
 from src.components.widgets import card
 from src.labels import label
 from src.state import AppState
@@ -151,17 +152,17 @@ def build_property_detail_view(page: ft.Page, state: AppState, go, property_id: 
         load()
 
     def open_unit_form(unit: dict[str, Any] | None) -> None:
-        label_field = ft.TextField(label=label("units.field.label"), value=(unit or {}).get("label", ""), width=420)
-        type_field = ft.Dropdown(
-            label=label("units.field.type"),
+        label_field = loc_field("units.field.label", value=(unit or {}).get("label", ""), width=420)
+        type_field = loc_dropdown(
+            "units.field.type",
             width=420,
             value=(unit or {}).get("unit_type", "flat"),
             options=[ft.dropdown.Option(key=key, text=label(text_key)) for key, text_key in UNIT_TYPES],
         )
-        floor_field = ft.TextField(label=label("units.field.floor"), value=(unit or {}).get("floor") or "", width=420)
-        notes_field = ft.TextField(label=label("units.field.notes"), value=(unit or {}).get("notes") or "", width=420)
+        floor_field = loc_field("units.field.floor", value=(unit or {}).get("floor") or "", width=420)
+        notes_field = loc_field("units.field.notes", value=(unit or {}).get("notes") or "", width=420)
         form_status = ft.Text("", color=ft.Colors.ERROR)
-        save_button = ft.Button(content=label("properties.save"))
+        save_button = loc_button("properties.save")
 
         def on_save(e) -> None:
             clean = (label_field.value or "").strip()
@@ -184,10 +185,10 @@ def build_property_detail_view(page: ft.Page, state: AppState, go, property_id: 
         save_button.on_click = on_save
         page.show_dialog(
             ft.AlertDialog(
-                title=ft.Text(label("units.form.title_edit" if unit else "units.form.title_add")),
+                title=loc_text(render=lambda: label("units.form.title_edit" if unit else "units.form.title_add")),
                 content=ft.Column([label_field, type_field, floor_field, notes_field, form_status], tight=True, spacing=10),
                 actions=[
-                    ft.TextButton(content=label("properties.cancel"), on_click=lambda e: page.pop_dialog()),
+                    loc_text_button("properties.cancel", on_click=lambda e: page.pop_dialog()),
                     save_button,
                 ],
             )

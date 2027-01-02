@@ -5,6 +5,7 @@ from typing import Any
 import flet as ft
 
 from src.api_client import ApiClient, ApiError, ApiUnreachable
+from src.components.localized import loc_text, loc_text_button
 from src.components.widgets import card
 from src.labels import error_message, label
 from src.state import AppState
@@ -30,8 +31,12 @@ def _due_detail_dialog(page: ft.Page, state: AppState, due_id: int, refresh) -> 
     except (ApiError, ApiUnreachable) as exc:
         page.show_dialog(
             ft.AlertDialog(
-                title=ft.Text(label("dues.detail.title")),
-                content=ft.Text(error_message(exc.code, exc.params) if isinstance(exc, ApiError) else label("startup.unreachable")),
+                title=loc_text("dues.detail.title"),
+                content=loc_text(
+                    render=lambda: error_message(exc.code, exc.params)
+                    if isinstance(exc, ApiError)
+                    else label("startup.unreachable")
+                ),
             )
         )
         return
@@ -46,53 +51,56 @@ def _due_detail_dialog(page: ft.Page, state: AppState, due_id: int, refresh) -> 
     def void_discount(discount: dict[str, Any]) -> None:
         open_void_discount_dialog(page, state, discount, after_void)
 
+    bs = detail["due_date_bs"]
     lines = [
-        ft.Text(f"{label('dues.detail.month')}: {detail['month_label_en']}", weight=ft.FontWeight.BOLD),
-        ft.Text(f"{label('dues.detail.due_date')}: {detail['due_date_ad']} (BS {detail['due_date_bs']['year']}-{detail['due_date_bs']['month']}-{detail['due_date_bs']['day']})"),
-        ft.Text(f"{label('dues.detail.rent')}: {detail['rent_amount']}"),
-        ft.Text(
-            f"{label('dues.detail.electricity')}: "
+        loc_text(render=lambda: f"{label('dues.detail.month')}: {detail['month_label_en']}", weight=ft.FontWeight.BOLD),
+        loc_text(render=lambda: f"{label('dues.detail.due_date')}: {detail['due_date_ad']} (BS {bs['year']}-{bs['month']}-{bs['day']})"),
+        loc_text(render=lambda: f"{label('dues.detail.rent')}: {detail['rent_amount']}"),
+        loc_text(
+            render=lambda: f"{label('dues.detail.electricity')}: "
             + (label("dues.reading_pending") if detail["reading_pending"] else detail["electricity_amount"])
         ),
-        ft.Text(f"{label('dues.detail.water')}: {detail['water_amount']}"),
-        ft.Text(f"{label('dues.detail.waste')}: {detail['waste_amount']}"),
-        ft.Text(f"{label('dues.detail.opening')}: {detail['opening_applied']}"),
-        ft.Text(f"{label('dues.detail.discounts')}: {detail['discounts_total']}"),
-        ft.Text(f"{label('dues.detail.paid')}: {detail['paid_total']}"),
-        ft.Text(f"{label('dues.detail.balance')}: {detail['balance']}", weight=ft.FontWeight.BOLD),
-        ft.Text(f"{label('dues.col.status')}: {_status_text(detail['status'])}"),
-        ft.Text(f"{label('dues.detail.overdue_days')}: {detail['overdue_days']}"),
-        ft.Text(label("dues.detail.discount_history"), weight=ft.FontWeight.BOLD),
+        loc_text(render=lambda: f"{label('dues.detail.water')}: {detail['water_amount']}"),
+        loc_text(render=lambda: f"{label('dues.detail.waste')}: {detail['waste_amount']}"),
+        loc_text(render=lambda: f"{label('dues.detail.opening')}: {detail['opening_applied']}"),
+        loc_text(render=lambda: f"{label('dues.detail.discounts')}: {detail['discounts_total']}"),
+        loc_text(render=lambda: f"{label('dues.detail.paid')}: {detail['paid_total']}"),
+        loc_text(render=lambda: f"{label('dues.detail.balance')}: {detail['balance']}", weight=ft.FontWeight.BOLD),
+        loc_text(render=lambda: f"{label('dues.col.status')}: {_status_text(detail['status'])}"),
+        loc_text(render=lambda: f"{label('dues.detail.overdue_days')}: {detail['overdue_days']}"),
+        loc_text("dues.detail.discount_history", weight=ft.FontWeight.BOLD),
     ]
     for discount in detail.get("discounts", []):
         row = ft.Row(
             [
-                ft.Text(
-                    f"{discount['amount']} — {discount['reason']}"
-                    + (" (voided: " + str(discount.get("void_reason") or "") + ")" if discount["is_void"] else "")
+                loc_text(
+                    render=lambda d=discount: f"{d['amount']} — {d['reason']}"
+                    + (f" ({label('dues.detail.voided')}: {d.get('void_reason') or ''})" if d["is_void"] else "")
                 ),
-                ft.TextButton(
-                    content=label("dues.detail.void"),
+                loc_text_button(
+                    "dues.detail.void",
                     visible=not discount["is_void"],
                     on_click=lambda e, d=discount: void_discount(d),
                 ),
             ]
         )
         lines.append(row)
-    lines.append(ft.Text(label("dues.detail.allocations"), weight=ft.FontWeight.BOLD))
+    lines.append(loc_text("dues.detail.allocations", weight=ft.FontWeight.BOLD))
     allocations = detail.get("allocations", [])
     if not allocations:
-        lines.append(ft.Text(label("dues.detail.no_payments")))
+        lines.append(loc_text("dues.detail.no_payments"))
     for allocation in allocations:
-        text = f"{allocation['receipt_no']} — {allocation['payment_date_ad']} — {allocation['amount']}"
-        if allocation.get("is_void"):
-            text += f" ({label('dues.detail.voided')})"
-        lines.append(ft.Text(text))
+        lines.append(
+            loc_text(
+                render=lambda a=allocation: f"{a['receipt_no']} — {a['payment_date_ad']} — {a['amount']}"
+                + (f" ({label('dues.detail.voided')})" if a.get("is_void") else "")
+            )
+        )
     page.show_dialog(
         ft.AlertDialog(
-            title=ft.Text(label("dues.detail.title")),
+            title=loc_text("dues.detail.title"),
             content=ft.Column(lines, tight=True, spacing=8, scroll=ft.ScrollMode.AUTO),
-            actions=[ft.TextButton(content=label("dues.detail.close"), on_click=lambda e: page.pop_dialog())],
+            actions=[loc_text_button("dues.detail.close", on_click=lambda e: page.pop_dialog())],
         )
     )
 

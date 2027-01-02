@@ -6,6 +6,7 @@ import flet as ft
 
 from src.api_client import ApiClient, ApiError, ApiUnreachable
 from src.components.forms import confirm_dialog, error_text
+from src.components.localized import loc_button, loc_field, loc_text, loc_text_button
 from src.components.widgets import card
 from src.labels import label
 from src.state import AppState
@@ -133,11 +134,11 @@ def build_properties_view(page: ft.Page, state: AppState, go) -> ft.Control:
         load()
 
     def open_form(prop: dict[str, Any] | None) -> None:
-        name = ft.TextField(label=label("properties.field.name"), value=(prop or {}).get("name", ""), width=420)
-        address = ft.TextField(label=label("properties.field.address"), value=(prop or {}).get("address") or "", width=420)
-        notes = ft.TextField(label=label("properties.field.notes"), value=(prop or {}).get("notes") or "", width=420, multiline=True)
+        name = loc_field("properties.field.name", value=(prop or {}).get("name", ""), width=420)
+        address = loc_field("properties.field.address", value=(prop or {}).get("address") or "", width=420)
+        notes = loc_field("properties.field.notes", value=(prop or {}).get("notes") or "", width=420, multiline=True)
         form_status = ft.Text("", color=ft.Colors.ERROR)
-        save_button = ft.Button(content=label("properties.save"))
+        save_button = loc_button("properties.save")
 
         def on_save(e) -> None:
             clean_name = (name.value or "").strip()
@@ -159,10 +160,10 @@ def build_properties_view(page: ft.Page, state: AppState, go) -> ft.Control:
 
         save_button.on_click = on_save
         dialog = ft.AlertDialog(
-            title=ft.Text(label("properties.form.title_edit" if prop else "properties.form.title_add")),
+            title=loc_text(render=lambda: label("properties.form.title_edit" if prop else "properties.form.title_add")),
             content=ft.Column([name, address, notes, form_status], tight=True, spacing=10),
             actions=[
-                ft.TextButton(content=label("properties.cancel"), on_click=lambda e: page.pop_dialog()),
+                loc_text_button("properties.cancel", on_click=lambda e: page.pop_dialog()),
                 save_button,
             ],
         )
