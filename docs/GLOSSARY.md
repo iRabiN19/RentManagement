@@ -2,6 +2,7 @@
 
 Version: 1.0 · 27 December 2026
 Use: this is the single word list for the Nepali interface, receipts and reports (rules W-01 to W-10 in DECISIONS.md).
+Short version for current app labels: `docs/NEPALI_GLOSSARY.md`.
 Columns: **English** (term as used in English UI and code) · **नेपाली** (as shown on screen) · **Say** (romanised, for talking to tenants and users) · **Note**.
 A row marked **check** is a proposed word the owner should confirm before Phase 12. Changing a word here changes it everywhere, because every screen reads from the text dictionary (`rentcore/messages.py`).
 
