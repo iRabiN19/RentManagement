@@ -13,8 +13,10 @@ Follow these rules for every change.
    Co-Authored-By: Freebuff <noreply@freebuff.com>
    ```
 
+   The repository hook `.githooks/commit-msg` rejects a local commit that lacks this footer. Enable it once per clone with `git config core.hooksPath .githooks`.
+
 4. **Open a pull request.** Push the branch and open or update one pull request against `master`. Include a short summary and the checks that were run. Report the pull request link in the reply.
 5. **Check before merging.** Run the checks that cover the change. For app or mobile changes, run the CI job and confirm the required checks pass. Do not merge while a required check fails.
 6. **Do not rewrite shared history.** Do not force-push or amend a shared branch unless the user asks.
 
-The `master` branch has a GitHub ruleset that requires a pull request, a passing `pytest` check, and the Freebuff attribution line before merge.
+The `master` branch has a GitHub ruleset that requires a pull request and a passing `pytest` check before merge. It also blocks force pushes and branch deletion.
