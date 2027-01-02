@@ -123,8 +123,10 @@ jobs:
             -no-window -no-audio -no-boot-anim -no-snapshot
             -gpu swiftshader_indirect
           script: |
-            APK=apps/mobile/build/apk/rent-mobile.apk
+            APK=$(find "$GITHUB_WORKSPACE/apps/mobile/build" -type f -name '*.apk' -print -quit)
+            test -n "$APK"
             test -f "$APK"
+            echo "Using APK: $APK"
             MOBILE_SMOKE_UI=1 MOBILE_SMOKE_SCREENSHOT=mobile-emulator-smoke.png python scripts/pairing_smoke.py "$APK"
 
       - name: Upload emulator screenshot
