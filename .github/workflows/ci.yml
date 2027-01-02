@@ -107,6 +107,9 @@ jobs:
             --android-signing-key-store-password android \
             --android-signing-key-password android \
             --android-signing-key-alias androiddebugkey
+          APK=$(find . -type f -name '*.apk' -print -quit)
+          test -n "$APK"
+          cp "$APK" /tmp/rent-mobile.apk
 
       - name: Run emulator smoke test
         uses: reactivecircus/android-emulator-runner@v2
@@ -123,8 +126,7 @@ jobs:
             -no-window -no-audio -no-boot-anim -no-snapshot
             -gpu swiftshader_indirect
           script: |
-            APK=$(find "$GITHUB_WORKSPACE/apps/mobile/build" -type f -name '*.apk' -print -quit)
-            test -n "$APK"
+            APK=/tmp/rent-mobile.apk
             test -f "$APK"
             echo "Using APK: $APK"
             MOBILE_SMOKE_UI=1 MOBILE_SMOKE_SCREENSHOT=mobile-emulator-smoke.png python scripts/pairing_smoke.py "$APK"
