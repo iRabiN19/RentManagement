@@ -211,6 +211,7 @@ def build_settings_view(page: ft.Page, state: AppState, on_language_change=None)
                     fields["backup_folder"],
                     fields["backup_hour"],
                     allow_lan,
+                    language,
                     form_status,
                     save_button,
                 ],

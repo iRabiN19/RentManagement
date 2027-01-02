@@ -3,7 +3,7 @@
 import flet as ft
 
 from src.api_client import ApiClient, ApiError, ApiUnreachable
-from src.labels import label
+from src.labels import get_language, label, set_language
 from src.state import AppState
 from src.views.agreement_detail_view import build_agreement_detail_view
 from src.views.dashboard_view import build_dashboard_view
@@ -61,11 +61,15 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
             return build_reports_view(page, state)
         return build_placeholder_view(key)
 
+    def language_button_label() -> str:
+        return label("language.english") if get_language() == "ne" else label("language.nepali")
+
     def refresh_language() -> None:
         for index, (key, _icon) in enumerate(NAV_ITEMS):
             rail.destinations[index].label = label(f"nav.{key}")
         title.value = label(current["title_key"])
         logged_in_text.value = label("shell.logged_in", name=state.display_name)
+        language_button.content = language_button_label()
         logout_button.content = label("nav.logout")
         if current["builder"] is not None:
             content.controls[:] = [current["builder"]()]
@@ -151,12 +155,34 @@ def build_shell_view(page: ft.Page, state: AppState, show) -> ft.Control:
         show("login")
 
     logged_in_text = ft.Text(label("shell.logged_in", name=state.display_name))
+
+    def on_language_toggle(e) -> None:
+        new_lang = "en" if get_language() == "ne" else "ne"
+        set_language(new_lang)
+        state.settings = {**(state.settings or {}), "language": new_lang}
+        refresh_language()
+
+        def save() -> None:
+            client = ApiClient(state.base_url, state.token)
+            try:
+                state.settings = client.update_settings({"language": new_lang})
+            except (ApiError, ApiUnreachable):
+                pass
+            finally:
+                client.close()
+
+        page.run_thread(save)
+
+    language_button = ft.TextButton(
+        content=language_button_label(), on_click=on_language_toggle
+    )
     logout_button = ft.TextButton(content=label("nav.logout"), on_click=lambda e: page.run_thread(do_logout))
     top_bar = ft.Row(
         [
             title,
             ft.Container(expand=True),
             logged_in_text,
+            language_button,
             logout_button,
         ],
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
