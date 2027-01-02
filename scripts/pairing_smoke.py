@@ -34,6 +34,7 @@ check failed.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -42,6 +43,7 @@ import tempfile
 import threading
 import time
 import tomllib
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -477,35 +479,148 @@ def _run_listener_flow() -> int:
         engine.dispose()
 
 
+def _android_home() -> Path:
+    configured = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+    return Path(configured) if configured else Path.home() / "Android" / "sdk"
+
+
 def _adb_exe() -> str:
-    android_home = os.environ.get("ANDROID_HOME") or str(Path.home() / "Android" / "sdk")
-    candidate = Path(android_home) / "platform-tools" / "adb.exe"
+    adb_name = "adb.exe" if os.name == "nt" else "adb"
+    candidate = _android_home() / "platform-tools" / adb_name
     if candidate.is_file():
         return str(candidate)
     for name in ("adb.exe", "adb"):
         found = shutil.which(name)
         if found:
             return found
-    return "adb"
+    return adb_name
 
 
 def _adb(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([_adb_exe(), *args], capture_output=True, text=True)
+    return subprocess.run(
+        [_adb_exe(), *args], capture_output=True, text=True, encoding="utf-8", errors="replace"
+    )
+
+
+def _adb_bytes(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([_adb_exe(), *args], capture_output=True)
 
 
 def _connected_devices() -> list[str]:
-    devices = _adb("devices").stdout
-    return [
-        line.split()[0]
-        for line in devices.splitlines()[1:]
-        if line.strip() and not line.startswith("List")
-    ]
+    devices = []
+    for line in _adb("devices").stdout.splitlines()[1:]:
+        parts = line.split()
+        if len(parts) >= 2 and parts[1] == "device":
+            devices.append(parts[0])
+    return devices
+
+
+def _ui_xml() -> str:
+    remote = "/sdcard/window.xml"
+    _adb("shell", "rm", "-f", remote)
+    if _adb("shell", "uiautomator", "dump", remote).returncode != 0:
+        return ""
+    return _adb("exec-out", "cat", remote).stdout
+
+
+def _node_labels(node: ET.Element) -> list[str]:
+    labels = []
+    for attr in ("text", "content-desc", "hint"):
+        value = (node.get(attr) or "").strip()
+        if value and value not in labels:
+            labels.append(value)
+    return labels
+
+
+def _ui_labels(xml: str) -> list[str]:
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return []
+    labels: list[str] = []
+    for node in root.iter("node"):
+        for label in _node_labels(node):
+            if label not in labels:
+                labels.append(label)
+    return labels
+
+
+def _wait_for_screen(
+    expected: tuple[str, ...], timeout: int = 30
+) -> tuple[str | None, list[str]]:
+    deadline = time.time() + timeout
+    labels: list[str] = []
+    while time.time() < deadline:
+        xml = _ui_xml()
+        labels = _ui_labels(xml)
+        if all(any(text in label for label in labels) for text in expected):
+            return xml, labels
+        # The slow TCG emulator can put Android's system UI into an ANR
+        # dialog; dismiss it instead of treating the app as failed.
+        if any("isn't responding" in label or label == "Wait" for label in labels):
+            _tap_text(xml, "Wait")
+        time.sleep(2)
+    return None, labels
+
+
+def _describe_labels(labels: list[str]) -> str:
+    if not labels:
+        return "(no text, content-desc or hint labels found; UI dump was empty)"
+    return " | ".join(labels[:20])
+
+
+def _tap_text(xml: str, text: str) -> bool:
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return False
+    matches = []
+    for node in root.iter("node"):
+        labels = _node_labels(node)
+        if not any(text in label for label in labels):
+            continue
+        match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+        if not match:
+            continue
+        matches.append(
+            (
+                any(label == text for label in labels),
+                node.get("clickable") == "true",
+                match,
+            )
+        )
+    if not matches:
+        return False
+    # Prefer the exact label, then a clickable node, so body text does not win.
+    matches.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    x1, y1, x2, y2 = map(int, matches[0][2].groups())
+    _adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+    return True
+
+
+def _save_screenshot(path: str | None) -> bool:
+    result = _adb_bytes("exec-out", "screencap", "-p")
+    image = result.stdout
+    if not image.startswith(b"\x89PNG"):
+        return False
+    if path:
+        Path(path).write_bytes(image)
+    return True
+
+
+def _print_failure_diagnostics(labels: list[str], screenshot_path: str | None) -> None:
+    print(f"  visible labels: {_describe_labels(labels)}")
+    if not screenshot_path:
+        return
+    target = Path(screenshot_path)
+    failure_path = target.with_name(f"{target.stem}-failure{target.suffix}")
+    if _save_screenshot(str(failure_path)):
+        print(f"  failure screenshot: {failure_path}")
 
 
 def _start_emulator() -> subprocess.Popen | None:
     """Start the test emulator headless, wait until Android has booted."""
-    android_home = os.environ.get("ANDROID_HOME") or str(Path.home() / "Android" / "sdk")
-    emulator = Path(android_home) / "emulator" / ("emulator.exe" if os.name == "nt" else "emulator")
+    emulator = _android_home() / "emulator" / ("emulator.exe" if os.name == "nt" else "emulator")
     if not emulator.is_file():
         print(f"  no emulator program at {emulator}")
         return None
@@ -560,10 +675,18 @@ def _run_device_check(apk: Path) -> int:
     try:
         package, activity = _package_and_activity()
         print(f"  installing {apk}")
-        result = _adb("install", "-r", str(apk))
-        if result.returncode != 0:
+        result = None
+        for attempt in range(3):
+            if attempt:
+                time.sleep(10)
+                _adb("reconnect")
+            result = _adb("install", "-r", str(apk))
+            if result.returncode == 0:
+                break
+            print(f"  install attempt {attempt + 1} failed: {result.stderr or result.stdout}")
+        if result is None or result.returncode != 0:
             print("  FAIL  install failed")
-            print(result.stderr or result.stdout)
+            print(result.stderr or result.stdout if result else "")
             return 1
         print("  OK  install")
 
@@ -573,12 +696,42 @@ def _run_device_check(apk: Path) -> int:
             print("  FAIL  app did not start")
             print(result.stdout or result.stderr)
             return 1
-        time.sleep(5)
+        time.sleep(10)
 
         if not _adb("shell", "pidof", package).stdout.strip():
             print("  FAIL  app process is not running")
             return 1
         print("  OK  app opened and stays running")
+
+        if os.environ.get("MOBILE_SMOKE_UI") == "1":
+            sys.path.insert(0, str(ROOT / "apps" / "mobile"))
+            from src.labels import NE
+
+            screenshot_path = os.environ.get("MOBILE_SMOKE_SCREENSHOT")
+            welcome, welcome_labels = _wait_for_screen(
+                (NE["welcome.title"], NE["welcome.checks"]), 90
+            )
+            if welcome is None:
+                print("  FAIL  welcome screen labels did not render within 30s")
+                _print_failure_diagnostics(welcome_labels, screenshot_path)
+                return 1
+            print("  OK  welcome layout and Nepali labels rendered")
+
+            if not _save_screenshot(screenshot_path):
+                print("  FAIL  welcome screenshot is missing")
+                return 1
+            print("  OK  welcome screenshot captured")
+
+            if not _tap_text(welcome, NE["welcome.pair"]):
+                print("  FAIL  pair button not found on welcome screen")
+                _print_failure_diagnostics(welcome_labels, screenshot_path)
+                return 1
+            pairing_xml, pairing_labels = _wait_for_screen((NE["pair.back"], NE["pair.submit"]), 90)
+            if pairing_xml is None:
+                print("  FAIL  pairing screen did not open within 30s after tapping the pair button")
+                _print_failure_diagnostics(pairing_labels, screenshot_path)
+                return 1
+            print("  OK  pairing screen layout and Nepali labels rendered")
 
         crashes = _adb("logcat", "-d", "-s", "AndroidRuntime:E").stdout
         if "FATAL EXCEPTION" in crashes:

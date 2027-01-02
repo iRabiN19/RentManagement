@@ -46,3 +46,96 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -q
+
+  mobile-emulator-smoke:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: rentdb_dev_test
+          MYSQL_USER: rentapp
+          MYSQL_PASSWORD: test-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: rentapp
+      DB_PASSWORD: test-password
+      DB_NAME: rentdb_dev
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Prepare mobile
+        run: python scripts/prepare_mobile.py
+
+      - name: Build emulator APK
+        working-directory: apps/mobile
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci-smoke.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          flet build apk --yes --arch x86_64 \
+            --android-signing-key-store "$RUNNER_TEMP/ci-smoke.keystore" \
+            --android-signing-key-store-password android \
+            --android-signing-key-password android \
+            --android-signing-key-alias androiddebugkey
+          APK=$(find . -type f -name '*.apk' -print -quit)
+          test -n "$APK"
+          cp "$APK" /tmp/rent-mobile.apk
+
+      - name: Run emulator smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 8192M
+          emulator-boot-timeout: 600
+          disable-animations: true
+          emulator-options: >-
+            -no-window -no-audio -no-boot-anim -no-snapshot
+            -gpu swiftshader_indirect
+          script: |
+            APK=/tmp/rent-mobile.apk; test -f "$APK" && echo "Using APK: $APK" && MOBILE_SMOKE_UI=1 MOBILE_SMOKE_SCREENSHOT=mobile-emulator-smoke.png python scripts/pairing_smoke.py "$APK"
+
+      - name: Upload emulator screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-emulator-smoke
+          path: mobile-emulator-smoke*.png
+          if-no-files-found: ignore

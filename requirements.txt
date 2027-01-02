@@ -12,5 +12,5 @@ httpx==0.29.0
 reportlab==5.2.0
 uharfbuzz==0.57.0
 # Desktop app (Flet 1.2)
-flet==1.2.2
+flet[cli]==1.2.2
 nepali-datetime==1.0.8.5
