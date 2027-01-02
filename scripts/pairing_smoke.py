@@ -555,6 +555,10 @@ def _wait_for_screen(
         labels = _ui_labels(xml)
         if all(any(text in label for label in labels) for text in expected):
             return xml, labels
+        # The slow TCG emulator can put Android's system UI into an ANR
+        # dialog; dismiss it instead of treating the app as failed.
+        if any("isn't responding" in label or label == "Wait" for label in labels):
+            _tap_text(xml, "Wait")
         time.sleep(2)
     return None, labels
 
@@ -684,7 +688,7 @@ def _run_device_check(apk: Path) -> int:
             print("  FAIL  app did not start")
             print(result.stdout or result.stderr)
             return 1
-        time.sleep(5)
+        time.sleep(10)
 
         if not _adb("shell", "pidof", package).stdout.strip():
             print("  FAIL  app process is not running")
@@ -697,7 +701,7 @@ def _run_device_check(apk: Path) -> int:
 
             screenshot_path = os.environ.get("MOBILE_SMOKE_SCREENSHOT")
             welcome, welcome_labels = _wait_for_screen(
-                (NE["welcome.title"], NE["welcome.checks"])
+                (NE["welcome.title"], NE["welcome.checks"]), 90
             )
             if welcome is None:
                 print("  FAIL  welcome screen labels did not render within 30s")
@@ -714,7 +718,7 @@ def _run_device_check(apk: Path) -> int:
                 print("  FAIL  pair button not found on welcome screen")
                 _print_failure_diagnostics(welcome_labels, screenshot_path)
                 return 1
-            pairing_xml, pairing_labels = _wait_for_screen((NE["pair.back"], NE["pair.submit"]))
+            pairing_xml, pairing_labels = _wait_for_screen((NE["pair.back"], NE["pair.submit"]), 90)
             if pairing_xml is None:
                 print("  FAIL  pairing screen did not open within 30s after tapping the pair button")
                 _print_failure_diagnostics(pairing_labels, screenshot_path)
