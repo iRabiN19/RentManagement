@@ -1,0 +1,14 @@
+#!/bin/sh
+
+msg_file="$1"
+
+if grep -q "Generated with Freebuff" "$msg_file" &&
+   grep -q "Co-Authored-By: Freebuff <noreply@freebuff.com>" "$msg_file"; then
+    exit 0
+fi
+
+echo "Commit blocked: add the Freebuff attribution footer to the commit message." >&2
+echo "" >&2
+echo "🤖 Generated with Freebuff" >&2
+echo "Co-Authored-By: Freebuff <noreply@freebuff.com>" >&2
+exit 1
